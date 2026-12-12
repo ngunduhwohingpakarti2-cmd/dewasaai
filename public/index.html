@@ -1,6 +1,109 @@
+
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><meta name="description" content="DewasaAI — asisten AI untuk pengguna dewasa."><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"><title>DewasaAI — Asisten AI</title></head>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="DewasaAI - Asisten AI untuk pengguna dewasa.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+  <title>DewasaAI - Asisten AI</title>
+</head>
+
 <body>
-<div id="ageGate" class="gate"><div class="gate-card"><div class="logo-mark">D</div><p class="eyebrow">DEWASAAI · 18+</p><h1>Ruang untuk berpikir lebih luas.</h1><p>Aplikasi ini ditujukan khusus untuk orang berusia 18 tahun ke atas. Topik dewasa dapat dibahas secara matang dan bertanggung jawab, dengan tetap mematuhi hukum dan batas keselamatan.</p><label class="check"><input id="ageCheck" type="checkbox"> Saya berusia 18 tahun atau lebih.</label><button id="enterBtn" disabled>Masuk ke DewasaAI</button><small>Konfirmasi ini hanya penyaringan awal, bukan verifikasi identitas atau usia yang kuat.</small></div></div>
-<div class="app"><aside class="sidebar"><div class="brand"><div class="logo-mark">D</div><div><b>DewasaAI</b><small>Asisten AI dewasa</small></div></div><button id="newChat" class="new-chat">＋ Percakapan baru</button><div class="side-note"><span class="dot"></span><span id="sideStatus">Memeriksa koneksi AI…</span></div><div class="side-bottom"><small>Versi MVP 1.1 · 18+</small><small>Jangan masukkan kata sandi atau data rahasia.</small></div></aside>
-<main><header><button id="menuBtn" class="menu-btn" aria-label="Menu">☰</button><div><b>DewasaAI</b><small>Asisten AI khusus pengguna dewasa</small></div><span id="status" class="status">Memeriksa…</span></header><section id="messages" class="messages"><div class="welcome"><div class="welcome-icon">✦</div><h1>Ada yang ingin kamu bahas?</h1><p>Tanyakan apa saja, minta bantuan menulis, belajar, mencari ide, atau berdiskusi.</p><div class="suggestions"><button data-prompt="Bantu saya menyusun rencana belajar yang realistis.">📚 Susun rencana belajar</button><button data-prompt="Jelaskan sebuah topik sulit dengan bahasa sederhana.">💡 Jelaskan topik sulit</button><button data-prompt="Bantu saya mencari ide kreatif untuk proyek baru.">✨ Cari ide kreatif</button></div></div></section><form id="chatForm" class="composer"><textarea id="prompt" rows="1" placeholder="Tulis pesan untuk DewasaAI…" maxlength="8000"></textarea><button id="sendBtn" type="submit" aria-label="Kirim">➤</button><div class="composer-foot">AI dapat membuat kesalahan. Periksa informasi penting sebelum mengandalkannya.</div></form></main></div><script src="/app.js"></script></body></html>
+
+  <div id="ageGate" class="gate">
+    <div class="gate-card">
+      <div class="logo-mark">D</div>
+      <p class="eyebrow">DEWASAAI · 18+</p>
+      <h1>Ruang untuk berpikir lebih luas.</h1>
+      <p>
+        Aplikasi ini ditujukan khusus untuk orang berusia
+        18 tahun ke atas. Gunakan secara matang dan bertanggung jawab.
+      </p>
+
+      <label class="check">
+        <input id="ageCheck" type="checkbox">
+        Saya berusia 18 tahun atau lebih.
+      </label>
+
+      <button id="enterBtn" disabled>Masuk ke DewasaAI</button>
+
+      <small>
+        Konfirmasi ini hanya penyaringan awal usia.
+      </small>
+    </div>
+  </div>
+
+  <div class="app">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-mark">D</div>
+        <div>
+          <b>DewasaAI</b>
+          <small>Asisten AI dewasa</small>
+        </div>
+      </div>
+
+      <button id="newChat" class="new-chat">
+        ＋ Percakapan baru
+      </button>
+
+      <div class="side-note">
+        <span class="dot"></span>
+        <span id="sideStatus">Memeriksa koneksi AI…</span>
+      </div>
+
+      <div class="side-bottom">
+        <small>Versi MVP 1.1 · 18+</small>
+        <small>Jangan masukkan kata sandi atau data rahasia.</small>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <div>
+          <b>DewasaAI</b>
+          <div id="status">Memeriksa koneksi AI…</div>
+        </div>
+      </header>
+
+      <section id="messages" class="messages">
+        <div class="welcome">
+          <div class="welcome-icon">✦</div>
+          <h1>Ada yang ingin kamu bahas?</h1>
+          <p>Mulai percakapan dengan DewasaAI.</p>
+
+          <div class="suggestions">
+            <button type="button" data-prompt="Halo DewasaAI, perkenalkan dirimu.">
+              Halo DewasaAI
+            </button>
+            <button type="button" data-prompt="Bantu saya mendapatkan ide baru.">
+              Cari ide baru
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <form id="chatForm">
+        <textarea
+          id="prompt"
+          placeholder="Tulis pesan untuk DewasaAI..."
+          rows="1"
+          required
+        ></textarea>
+
+        <button id="sendBtn" type="submit">
+          Kirim
+        </button>
+      </form>
+    </main>
+
+  </div>
+
+  <script src="/app.js" defer></script>
+
+</body>
+</html>
