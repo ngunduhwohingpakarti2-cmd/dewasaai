@@ -13,7 +13,6 @@ ageCheck.addEventListener("change", () => {
 
 enterBtn.addEventListener("click", () => {
   if (!ageCheck.checked) return;
-
   sessionStorage.setItem("dewasaai-adult", "yes");
   gate.hidden = true;
 });
@@ -27,10 +26,7 @@ let history = [];
 
 function bubble(role, text) {
   const welcome = messages.querySelector(".welcome");
-
-  if (welcome) {
-    welcome.remove();
-  }
+  if (welcome) welcome.remove();
 
   const wrap = document.createElement("div");
   wrap.className = `bubble ${role}`;
@@ -45,7 +41,6 @@ function bubble(role, text) {
 
   wrap.append(avatar, content);
   messages.append(wrap);
-
   messages.scrollTop = messages.scrollHeight;
 
   return content;
@@ -59,16 +54,11 @@ async function refreshStatus() {
     const response = await fetch("/api/status");
     const data = await response.json();
 
-    status.textContent = data.configured
-      ? "AI terhubung"
-      : "AI belum diatur";
-
+    status.textContent = data.configured ? "AI terhubung" : "AI belum diatur";
     status.classList.toggle("offline", !data.configured);
-
     side.textContent = data.configured
       ? `Model aktif: ${data.model}`
       : "Menunggu konfigurasi mesin AI";
-
   } catch (error) {
     status.textContent = "Server tidak terhubung";
     status.classList.add("offline");
@@ -79,52 +69,32 @@ async function refreshStatus() {
 async function send(text) {
   if (!text.trim() || sendBtn.disabled) return;
 
-  history.push({
-    role: "user",
-    content: text.trim()
-  });
-
+  history.push({ role: "user", content: text.trim() });
   bubble("user", text.trim());
 
   input.value = "";
   input.style.height = "auto";
   sendBtn.disabled = true;
 
-  const waiting = bubble(
-    "assistant",
-    "Sedang terhubung ke AI…"
-  );
+  const waiting = bubble("assistant", "Sedang terhubung ke AI…");
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        messages: history
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history })
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        data.error || "Terjadi kesalahan."
-      );
+      throw new Error(data.error || "Terjadi kesalahan.");
     }
 
     waiting.textContent = data.reply;
-
-    history.push({
-      role: "assistant",
-      content: data.reply
-    });
-
+    history.push({ role: "assistant", content: data.reply });
   } catch (error) {
-    waiting.textContent =
-      "Belum dapat menjawab: " + error.message;
-
+    waiting.textContent = "Belum dapat menjawab: " + error.message;
   } finally {
     sendBtn.disabled = false;
     input.focus();
@@ -139,19 +109,15 @@ form.addEventListener("submit", (event) => {
 
 input.addEventListener("input", () => {
   input.style.height = "auto";
-  input.style.height =
-    Math.min(input.scrollHeight, 180) + "px";
+  input.style.height = Math.min(input.scrollHeight, 180) + "px";
 });
 
 document.querySelectorAll("[data-prompt]").forEach((button) => {
-  button.addEventListener("click", () => {
-    send(button.dataset.prompt);
-  });
+  button.addEventListener("click", () => send(button.dataset.prompt));
 });
 
 document.querySelector("#newChat").addEventListener("click", () => {
   history = [];
-
   messages.innerHTML = `
     <div class="welcome">
       <div class="welcome-icon">✦</div>
@@ -163,9 +129,7 @@ document.querySelector("#newChat").addEventListener("click", () => {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/sw.js")
-      .catch(() => {});
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
 }
 
