@@ -2,20 +2,7 @@
 const gate = document.querySelector("#ageGate");
 const ageCheck = document.querySelector("#ageCheck");
 const enterBtn = document.querySelector("#enterBtn");
-
-if (sessionStorage.getItem("dewasaai-adult") === "yes") {
-  gate.hidden = true;
-}
-
-ageCheck.addEventListener("change", () => {
-  enterBtn.disabled = !ageCheck.checked;
-});
-
-enterBtn.addEventListener("click", () => {
-  if (!ageCheck.checked) return;
-  sessionStorage.setItem("dewasaai-adult", "yes");
-  gate.hidden = true;
-});
+const app = document.querySelector(".app");
 
 const form = document.querySelector("#chatForm");
 const input = document.querySelector("#prompt");
@@ -24,8 +11,30 @@ const sendBtn = document.querySelector("#sendBtn");
 
 let history = [];
 
+// Tampilan awal
+if (sessionStorage.getItem("dewasaai-adult") === "yes") {
+  gate.style.display = "none";
+}
+
+// Tombol persetujuan usia
+ageCheck.addEventListener("change", () => {
+  enterBtn.disabled = !ageCheck.checked;
+});
+
+// Tombol masuk
+enterBtn.addEventListener("click", () => {
+  if (!ageCheck.checked) return;
+
+  sessionStorage.setItem("dewasaai-adult", "yes");
+
+  gate.style.display = "none";
+  app.style.display = "flex";
+});
+
+// Membuat pesan
 function bubble(role, text) {
   const welcome = messages.querySelector(".welcome");
+
   if (welcome) welcome.remove();
 
   const wrap = document.createElement("div");
@@ -46,6 +55,7 @@ function bubble(role, text) {
   return content;
 }
 
+// Memeriksa koneksi AI
 async function refreshStatus() {
   const status = document.querySelector("#status");
   const side = document.querySelector("#sideStatus");
@@ -54,35 +64,49 @@ async function refreshStatus() {
     const response = await fetch("/api/status");
     const data = await response.json();
 
-    status.textContent = data.configured ? "AI terhubung" : "AI belum diatur";
-    status.classList.toggle("offline", !data.configured);
+    status.textContent = data.configured
+      ? "AI terhubung"
+      : "AI belum diatur";
+
     side.textContent = data.configured
       ? `Model aktif: ${data.model}`
       : "Menunggu konfigurasi mesin AI";
+
   } catch (error) {
     status.textContent = "Server tidak terhubung";
-    status.classList.add("offline");
     side.textContent = "Server tidak terhubung";
   }
 }
 
+// Mengirim pesan ke AI
 async function send(text) {
   if (!text.trim() || sendBtn.disabled) return;
 
-  history.push({ role: "user", content: text.trim() });
+  history.push({
+    role: "user",
+    content: text.trim()
+  });
+
   bubble("user", text.trim());
 
   input.value = "";
   input.style.height = "auto";
   sendBtn.disabled = true;
 
-  const waiting = bubble("assistant", "Sedang terhubung ke AI…");
+  const waiting = bubble(
+    "assistant",
+    "Sedang terhubung ke AI…"
+  );
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history })
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: history
+      })
     });
 
     const data = await response.json();
@@ -92,9 +116,16 @@ async function send(text) {
     }
 
     waiting.textContent = data.reply;
-    history.push({ role: "assistant", content: data.reply });
+
+    history.push({
+      role: "assistant",
+      content: data.reply
+    });
+
   } catch (error) {
-    waiting.textContent = "Belum dapat menjawab: " + error.message;
+    waiting.textContent =
+      "Belum dapat menjawab: " + error.message;
+
   } finally {
     sendBtn.disabled = false;
     input.focus();
@@ -102,22 +133,30 @@ async function send(text) {
   }
 }
 
+// Form percakapan
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   send(input.value);
 });
 
+// Ukuran kotak pesan
 input.addEventListener("input", () => {
   input.style.height = "auto";
-  input.style.height = Math.min(input.scrollHeight, 180) + "px";
+  input.style.height =
+    Math.min(input.scrollHeight, 180) + "px";
 });
 
+// Tombol saran percakapan
 document.querySelectorAll("[data-prompt]").forEach((button) => {
-  button.addEventListener("click", () => send(button.dataset.prompt));
+  button.addEventListener("click", () => {
+    send(button.dataset.prompt);
+  });
 });
 
+// Percakapan baru
 document.querySelector("#newChat").addEventListener("click", () => {
   history = [];
+
   messages.innerHTML = `
     <div class="welcome">
       <div class="welcome-icon">✦</div>
@@ -127,9 +166,12 @@ document.querySelector("#newChat").addEventListener("click", () => {
   `;
 });
 
+// Service worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker
+      .register("/sw.js")
+      .catch(() => {});
   });
 }
 
