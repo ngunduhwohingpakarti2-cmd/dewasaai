@@ -1,5 +1,5 @@
 const GENERATE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
-const EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+const EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
 const SIZES = { portrait: { width: 512, height: 768 }, square: { width: 768, height: 768 }, landscape: { width: 768, height: 512 } };
