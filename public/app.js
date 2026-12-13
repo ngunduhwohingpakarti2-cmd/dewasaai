@@ -762,6 +762,7 @@ videoCopyBtn.addEventListener("click", async () => {
   const preview = document.querySelector("#productionPreview");
   const download = document.querySelector("#productionDownload");
   const audioInput = document.querySelector("#productionAudio");
+  const generateAudioBtn = document.querySelector("#generateNarrationBtn");
   const ratioSelect = document.querySelector("#productionRatio");
   let scenes = [];
   let sceneCounter = 0;
@@ -1018,6 +1019,37 @@ videoCopyBtn.addEventListener("click", async () => {
       image.onerror = () => { status.textContent = "Gambar gagal dimuat ke timeline."; };
       image.src = URL.createObjectURL(seed.imageBlob);
     }
+  });
+  generateAudioBtn?.addEventListener("click", async () => {
+    const narration = scenes.map((scene, index) => {
+      const line = String(scene.caption || "").trim();
+      return line ? "Adegan " + (index + 1) + ". " + line : "";
+    }).filter(Boolean).join("\\n\\n");
+    if (!narration) { status.textContent = "Belum ada teks narasi. Isi teks layar/subtitle pada adegan terlebih dahulu."; return; }
+    if (narration.length > 6000) { status.textContent = "Narasi lebih dari 6.000 karakter. Ringkas teks tiap adegan terlebih dahulu."; return; }
+    generateAudioBtn.disabled = true;
+    status.textContent = "Membuat audio narasi gratis… tunggu sebentar.";
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: narration }),
+        signal: AbortSignal.timeout(100000)
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Layanan TTS tidak tersedia.");
+      }
+      const blob = await response.blob();
+      if (!blob.size) throw new Error("File audio kosong.");
+      const file = new File([blob], "dewasaai-narasi.wav", { type: "audio/wav" });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      audioInput.files = transfer.files;
+      status.textContent = "Audio narasi berhasil dibuat dan otomatis dipasang. Klik Render Video untuk menyatukannya.";
+    } catch (error) {
+      status.textContent = "Audio belum berhasil dibuat: " + (error.message || "Periksa koneksi atau kuota gratis.");
+    } finally { generateAudioBtn.disabled = false; }
   });
   addBtn.addEventListener("click", makeScene);
   renderBtn.addEventListener("click", render);
