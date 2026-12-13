@@ -194,6 +194,12 @@
       </section>
 
       <form id="chatForm">
+        <div class="chat-upload-row">
+          <button id="chatPhotoBtn" type="button" class="image-button">＋ Unggah Foto</button>
+          <input id="chatPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <span id="chatPhotoStatus" aria-live="polite">JPG, PNG, atau WebP · maks. 10 MB</span>
+        </div>
+        <div id="chatPhotoPreview" class="chat-photo-preview" hidden></div>
         <textarea id="prompt" placeholder="Tulis pesan atau deskripsi gambar..." rows="1" required></textarea>
         <button id="sendBtn" type="submit">Kirim</button>
         <button id="imageBtn" type="button" class="image-button">✦ Buat Gambar via fal</button>
