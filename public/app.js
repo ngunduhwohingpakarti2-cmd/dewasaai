@@ -688,9 +688,9 @@ videoCopyBtn.addEventListener("click", async () => {
   let outputUrl = null;
   let rendering = false;
 
-  const makeScene = () => {
+  const makeScene = (seed = {}) => {
     const id = ++sceneCounter;
-    const scene = { id, file: null, image: null, caption: "", seconds: 4 };
+    const scene = { id, file: null, image: null, caption: String(seed.caption || ""), seconds: Math.max(1, Math.min(30, Number(seed.seconds) || 4)) };
     scenes.push(scene);
     const card = document.createElement("article");
     card.className = "production-scene";
@@ -928,9 +928,162 @@ videoCopyBtn.addEventListener("click", async () => {
     }
   }
 
+  window.addEventListener("dewasaai:add-production-scene", event => {
+    const seed = event.detail || {};
+    const scene = makeScene({ caption: seed.caption || "", seconds: seed.seconds || 4 });
+    if (seed.imageBlob) {
+      const image = new Image();
+      image.onload = () => { scene.image = image; scene.file = seed.imageBlob; status.textContent = "Visual AI untuk adegan " + scene.id + " sudah masuk ke timeline."; };
+      image.onerror = () => { status.textContent = "Visual AI gagal dimuat ke timeline."; };
+      image.src = URL.createObjectURL(seed.imageBlob);
+    }
+  });
   addBtn.addEventListener("click", makeScene);
   renderBtn.addEventListener("click", render);
   makeScene();
   makeScene();
   makeScene();
+})();
+
+
+/* Stage 5: AI storyboard, scene still generation, and speech preview. */
+(() => {
+  const scriptBox = document.querySelector("#sceneScript");
+  const splitBtn = document.querySelector("#splitScriptBtn");
+  const status = document.querySelector("#aiSceneStatus");
+  const list = document.querySelector("#aiSceneList");
+  if (!scriptBox || !splitBtn || !list) return;
+  let drafts = [];
+  function speak(text) {
+    if (!("speechSynthesis" in window)) { status.textContent = "Text-to-speech tidak didukung browser ini."; return; }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "id-ID";
+    utterance.rate = 1;
+    window.speechSynthesis.speak(utterance);
+    status.textContent = "Memutar pratinjau narasi. Suara ini belum menjadi audio video.";
+  }
+  function draw() {
+    list.replaceChildren();
+    drafts.forEach((scene, index) => {
+      const card = document.createElement("article");
+      card.className = "ai-scene-card";
+      const title = document.createElement("b");
+      title.textContent = "Adegan " + (index + 1);
+      const narrationLabel = document.createElement("label");
+      narrationLabel.textContent = "Narasi / dialog";
+      const narration = document.createElement("textarea");
+      narration.rows = 3;
+      narration.value = scene.narration;
+      narration.addEventListener("input", () => scene.narration = narration.value);
+      narrationLabel.append(narration);
+      const promptLabel = document.createElement("label");
+      promptLabel.textContent = "Prompt visual (bisa diedit)";
+      const prompt = document.createElement("textarea");
+      prompt.rows = 3;
+      prompt.value = scene.visualPrompt;
+      prompt.addEventListener("input", () => scene.visualPrompt = prompt.value);
+      promptLabel.append(prompt);
+      const image = document.createElement("img");
+      image.className = "ai-scene-image";
+      image.alt = "Visual adegan " + (index + 1);
+      image.hidden = !scene.imageUrl;
+      if (scene.imageUrl) image.src = scene.imageUrl;
+      const actions = document.createElement("div");
+      actions.className = "ai-scene-card-actions";
+      const listen = document.createElement("button");
+      listen.type = "button";
+      listen.textContent = "▶ Dengarkan narasi";
+      listen.addEventListener("click", () => speak(scene.narration));
+      const generate = document.createElement("button");
+      generate.type = "button";
+      generate.textContent = scene.busy ? "Membuat visual…" : scene.imageBlob ? "Buat ulang visual" : "✦ Buat visual AI";
+      generate.disabled = Boolean(scene.busy);
+      generate.addEventListener("click", async () => {
+        if (!scene.visualPrompt.trim()) { status.textContent = "Prompt visual masih kosong."; return; }
+        scene.busy = true; generate.disabled = true; generate.textContent = "Membuat visual…";
+        status.textContent = "Membuat visual adegan " + (index + 1) + "…";
+        try {
+          let blob = null;
+          const response = await fetch(IMAGE_API, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: scene.visualPrompt, mode: "generate", aspectRatio: "portrait" }),
+            signal: AbortSignal.timeout(240000)
+          });
+          if (response.ok) blob = await response.blob();
+          else {
+            const data = await response.json().catch(() => ({}));
+            const detail = String(data.error || "Layanan gambar gagal.");
+            if (!/4006|used up.*(daily|free)|daily free allocation|neurons|quota/i.test(detail)) throw new Error(detail);
+            if (!window.puter?.ai?.txt2img || !window.puter?.auth?.isSignedIn?.()) throw new Error("Kuota Cloudflare habis. Hubungkan Puter untuk mencoba cadangan.");
+            const result = await generateWithPuter(scene.visualPrompt, null);
+            blob = result.blob;
+            if (!blob && result.imageUrl) {
+              const img = new Image(); img.crossOrigin = "anonymous"; img.src = result.imageUrl;
+              await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+              const canvas = document.createElement("canvas"); canvas.width=img.naturalWidth; canvas.height=img.naturalHeight;
+              canvas.getContext("2d").drawImage(img,0,0);
+              blob = await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.9));
+            }
+          }
+          if (!blob || !blob.size) throw new Error("Layanan tidak mengembalikan file gambar.");
+          scene.imageBlob = blob;
+          if (scene.imageUrl) URL.revokeObjectURL(scene.imageUrl);
+          scene.imageUrl = URL.createObjectURL(blob);
+          image.src = scene.imageUrl; image.hidden = false;
+          status.textContent = "Visual siap. Tekan 'Kirim ke Timeline' untuk memasukkannya ke Studio Produksi.";
+        } catch (error) {
+          status.textContent = "Gagal membuat visual: " + (error.message || "Periksa koneksi dan kuota.");
+        } finally {
+          scene.busy = false; generate.disabled = false;
+          generate.textContent = scene.imageBlob ? "Buat ulang visual" : "✦ Buat visual AI";
+        }
+      });
+      const send = document.createElement("button");
+      send.type = "button"; send.textContent = "↓ Kirim ke Timeline"; send.disabled = !scene.imageBlob;
+      send.addEventListener("click", () => {
+        window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: {
+          imageBlob: scene.imageBlob, caption: scene.caption || scene.narration, seconds: scene.seconds
+        }}));
+        status.textContent = "Adegan " + (index + 1) + " dikirim ke timeline. Unggah satu file audio narasi di Studio Produksi agar suara masuk ke hasil render.";
+      });
+      actions.append(listen, generate, send);
+      card.append(title, narrationLabel, promptLabel, actions, image);
+      list.append(card);
+    });
+  }
+  splitBtn.addEventListener("click", async () => {
+    const script = scriptBox.value.trim();
+    if (!script) { status.textContent = "Tempel naskah video terlebih dahulu."; return; }
+    splitBtn.disabled = true; status.textContent = "AI sedang membagi naskah menjadi adegan…"; list.replaceChildren();
+    try {
+      const instruction = [
+        "Ubah naskah video berikut menjadi storyboard terstruktur.",
+        "Kembalikan HANYA JSON valid tanpa markdown dengan format: {\"scenes\":[{\"narration\":\"narasi/dialog singkat bahasa Indonesia\",\"visualPrompt\":\"prompt gambar sinematik bahasa Inggris, tanpa teks di dalam gambar\",\"caption\":\"teks layar singkat\",\"seconds\":5}]}",
+        "Buat 3 sampai 8 adegan. Pertahankan karakter, pakaian, dan gaya visual konsisten. Jangan mengarang fakta.",
+        "NASKAH:\\n" + script
+      ].join("\\n");
+      const response = await fetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", content: instruction }] }),
+        signal: AbortSignal.timeout(60000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.reply) throw new Error(data.error || "AI tidak mengembalikan storyboard.");
+      const cleaned = String(data.reply).replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+      const parsed = JSON.parse(cleaned);
+      if (!Array.isArray(parsed.scenes) || !parsed.scenes.length) throw new Error("Daftar adegan kosong.");
+      drafts = parsed.scenes.slice(0,8).map(scene => ({
+        narration: String(scene.narration || scene.caption || "").slice(0,1200),
+        visualPrompt: String(scene.visualPrompt || "").slice(0,1600),
+        caption: String(scene.caption || "").slice(0,240),
+        seconds: Math.max(2,Math.min(30,Number(scene.seconds)||5)),
+        imageBlob:null,imageUrl:null,busy:false
+      }));
+      draw();
+      status.textContent = drafts.length + " adegan siap. Edit prompt, buat visual, lalu kirim ke timeline.";
+    } catch (error) {
+      status.textContent = "Gagal menyusun adegan: " + (error.message || "Periksa koneksi AI.");
+    } finally { splitBtn.disabled = false; }
+  });
 })();
