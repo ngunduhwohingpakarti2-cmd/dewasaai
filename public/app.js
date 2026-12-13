@@ -60,6 +60,18 @@ function renderCharacter() {
 
 renderCharacter();
 
+// Restore the saved character as the active edit reference after every page reload.
+if (savedCharacter?.base64) {
+  lastImageBase64 = savedCharacter.base64;
+  lastImageMimeType = savedCharacter.mimeType || "image/jpeg";
+  const restoredImage = document.createElement("img");
+  restoredImage.src = "data:" + lastImageMimeType + ";base64," + lastImageBase64;
+  restoredImage.alt = "Foto karakter tersimpan";
+  chatPhotoPreview.replaceChildren(restoredImage);
+  chatPhotoPreview.hidden = false;
+  chatPhotoStatus.textContent = "Foto karakter dipulihkan dari penyimpanan perangkat.";
+}
+
 function refreshPuterStatus() {
   puterSignedIn = Boolean(window.puter?.auth?.isSignedIn?.());
   puterStatus.textContent = puterSignedIn ? "Puter terhubung — cadangan siap" : "Puter belum dihubungkan";
@@ -471,6 +483,15 @@ chatPhotoFile.addEventListener("change", async () => {
     lastImageBase64 = ref.base64;
     lastImageMimeType = ref.mimeType;
     pendingCharacter = { ...ref, name: characterName.value.trim() || "Karakter Saya" };
+    // Automatically persist the uploaded reference on this device.
+    const record = { ...pendingCharacter };
+    try {
+      localStorage.setItem("dewasaai-character", JSON.stringify(record));
+      savedCharacter = record;
+      pendingCharacter = null;
+    } catch {
+      chatPhotoStatus.textContent = "Foto siap dipakai, tetapi penyimpanan perangkat penuh.";
+    }
     chatPhotoPreview.replaceChildren();
     const img = document.createElement("img");
     img.src = "data:" + ref.mimeType + ";base64," + ref.base64;
@@ -481,16 +502,18 @@ chatPhotoFile.addEventListener("change", async () => {
     remove.addEventListener("click", () => {
       lastImageBase64 = null;
       pendingCharacter = null;
+      savedCharacter = null;
+      try { localStorage.removeItem("dewasaai-character"); } catch {}
       chatPhotoFile.value = "";
       chatPhotoPreview.replaceChildren();
       chatPhotoPreview.hidden = true;
-      chatPhotoStatus.textContent = "Foto dihapus.";
+      chatPhotoStatus.textContent = "Foto karakter dihapus dari perangkat.";
       updateButtons();
       renderCharacter();
     });
     chatPhotoPreview.append(img, remove);
     chatPhotoPreview.hidden = false;
-    chatPhotoStatus.textContent = "Foto siap sebagai referensi. Tulis perubahan lalu tekan “Edit Foto Terakhir”.";
+    if (savedCharacter) chatPhotoStatus.textContent = "Foto referensi tersimpan otomatis di perangkat. Tetap tersedia setelah muat ulang.";
     updateButtons();
     renderCharacter();
   } catch (error) {
