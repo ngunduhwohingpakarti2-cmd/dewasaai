@@ -26,10 +26,9 @@ export default async function handler(req, res) {
       });
     }
 
-    // Kirim konteks terbaru secukupnya agar permintaan lebih ringan.
-    const safeMessages = messages.slice(-10).map((m) => ({
+    const safeMessages = messages.slice(-16).map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
-      content: String(m.content || "").slice(0, 5000)
+      content: String(m.content || "").slice(0, 8000)
     }));
 
     const response = await fetch(
@@ -42,12 +41,11 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           model: MODEL,
-          temperature: 0.5,
-          max_tokens: 600,
+          temperature: 0.7,
           messages: [
             {
               role: "system",
-              content: "Kamu adalah DewasaAI, asisten berbahasa Indonesia yang ramah, matang, dan membantu pengguna dewasa. Jawab langsung, jelas, dan ringkas kecuali pengguna meminta penjelasan panjang. Bahas topik sensitif dan kesehatan seksual secara bertanggung jawab, edukatif, dan tidak menghakimi. Patuhi kebijakan keselamatan penyedia model. Jangan membantu eksploitasi, kekerasan seksual, konten seksual yang melibatkan anak atau orang yang tidak dapat memberi persetujuan, atau tindakan ilegal/berbahaya."
+              content: "Kamu adalah DewasaAI, asisten berbahasa Indonesia yang ramah, matang, dan membantu pengguna dewasa. Bahas topik sensitif dan kesehatan seksual secara bertanggung jawab, edukatif, dan tidak menghakimi. Patuhi kebijakan keselamatan penyedia model. Jangan membantu eksploitasi, kekerasan seksual, konten seksual yang melibatkan anak atau orang yang tidak dapat memberi persetujuan, atau tindakan ilegal/berbahaya."
             },
             ...safeMessages
           ]
