@@ -26,23 +26,30 @@ export default async function handler(req, res) {
     if (!allowedSeconds.has(seconds)) return res.status(400).json({ error: "Durasi video tidak valid." });
     const allowedRatios = new Set(["9:16", "16:9", "1:1", "3:4"]);
     const aspectRatio = allowedRatios.has(body.aspect_ratio) ? body.aspect_ratio : "9:16";
+    const mode = body.mode === "img2video" ? "img2video" : "text";
+    const firstFrame = typeof body.first_frame === "string" ? body.first_frame : "";
+    if (mode === "img2video" && (!firstFrame.startsWith("data:image/") || firstFrame.length > 5_500_000)) {
+      return res.status(400).json({ error: "Foto referensi tidak valid atau terlalu besar (maksimal sekitar 4 MB)."});
+    }
 
     try {
+      const requestBody = {
+        model: MODEL,
+        prompt,
+        mode,
+        seconds,
+        size: "720P",
+        aspect_ratio: aspectRatio,
+        n: 1
+      };
+      if (mode === "img2video") requestBody.first_frame = firstFrame;
       const upstream = await fetch(BASE_URL + "/v1/videos", {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + apiKey,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          model: MODEL,
-          prompt,
-          mode: "text",
-          seconds,
-          size: "720P",
-          aspect_ratio: aspectRatio,
-          n: 1
-        })
+        body: JSON.stringify(requestBody)
       });
       const data = await readJson(upstream);
       if (!upstream.ok) {
