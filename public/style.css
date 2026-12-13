@@ -165,3 +165,6 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 #chatPhotoPreview button { padding:7px 10px; background:#573c55; font-size:11px; }
 
 #chatPhotoPreview[hidden] { display:none !important; }
+
+#chatForm .chat-upload-row { display:flex!important; visibility:visible!important; opacity:1!important; flex-wrap:wrap; align-items:center; gap:9px; margin:10px 0!important; }
+#chatForm #chatPhotoBtn { display:inline-flex!important; visibility:visible!important; opacity:1!important; min-height:44px; align-items:center; justify-content:center; }
