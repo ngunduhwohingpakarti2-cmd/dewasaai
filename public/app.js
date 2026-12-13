@@ -1021,10 +1021,10 @@ videoCopyBtn.addEventListener("click", async () => {
     }
   });
   generateAudioBtn?.addEventListener("click", async () => {
-    const narration = scenes.map((scene, index) => {
+    const narration = scenes.filter(scene => scene.image && scene.image.complete && scene.image.naturalWidth > 0).map((scene, index) => {
       const line = String(scene.caption || "").trim();
       return line ? "Adegan " + (index + 1) + ". " + line : "";
-    }).filter(Boolean).join("\\n\\n");
+    }).filter(Boolean).join("\n\n");
     if (!narration) { status.textContent = "Belum ada teks narasi. Isi teks layar/subtitle pada adegan terlebih dahulu."; return; }
     if (narration.length > 6000) { status.textContent = "Narasi lebih dari 6.000 karakter. Ringkas teks tiap adegan terlebih dahulu."; return; }
     generateAudioBtn.disabled = true;
