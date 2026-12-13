@@ -46,6 +46,17 @@
       <header>
         <div><b>DewasaAI</b><div id="status">Memeriksa koneksi AI…</div></div>
       </header>
+      <section class="character-panel" aria-label="Karakter Saya">
+        <div class="character-heading"><b>✦ Karakter Saya</b><small>Simpan foto referensi untuk digunakan pada adegan berikutnya.</small></div>
+        <div class="character-controls">
+          <input id="characterName" type="text" maxlength="40" placeholder="Nama karakter (opsional)" aria-label="Nama karakter">
+          <label class="upload-character">Pilih Foto Referensi<input id="characterFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <button id="saveCharacterBtn" type="button" disabled>Simpan Karakter</button>
+          <label class="use-character"><input id="useCharacter" type="checkbox" disabled> Gunakan karakter tersimpan</label>
+        </div>
+        <div id="characterStatus" class="character-status" aria-live="polite">Belum ada karakter tersimpan.</div>
+        <div id="characterPreview" class="character-preview"></div>
+      </section>
       <section id="messages" class="messages">
         <div class="welcome">
           <div class="welcome-icon">✦</div>
