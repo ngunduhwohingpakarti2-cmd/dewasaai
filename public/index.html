@@ -117,7 +117,9 @@
       <section class="video-studio" aria-label="Generator Video AI">
         <div class="studio-title"><div><b>✦ Generator Video AI — Text-to-Video</b><small>Agnes membuat adegan AI dari teks. Jika antrean penuh, JSON2Video membuat cadangan berupa kartu teks animasi.</small></div><span class="studio-tag">AI VIDEO</span></div>
         <form id="aiVideoForm" class="creator-form">
-          <label class="studio-field">Deskripsi video<textarea id="aiVideoPrompt" rows="4" maxlength="3000" placeholder="Contoh: A cinematic shot of a woman walking slowly through a sunlit garden, gentle breeze moving her hair, smooth camera movement, realistic motion..." required></textarea></label>
+          <label class="studio-field">Deskripsi video<textarea id="aiVideoPrompt" rows="4" maxlength="3000" placeholder="Contoh: Gerakkan orang pada foto secara natural, kamera tetap stabil..." required></textarea></label>
+          <label class="studio-field">Upload foto referensi (opsional, maksimal 4 MB)<input id="aiVideoPhoto" type="file" accept="image/jpeg,image/png,image/webp"><small>Jika foto dipilih, Agnes akan mencoba mengubah foto tersebut menjadi video. Tanpa foto, mode text-to-video digunakan.</small></label>
+          <img id="aiVideoPhotoPreview" alt="Pratinjau foto referensi" hidden style="width:100%;max-width:220px;max-height:280px;object-fit:contain;border-radius:10px">
           <div class="studio-grid">
             <label class="studio-field">Durasi<select id="aiVideoSeconds"><option value="4">4 detik</option><option value="5" selected>5 detik</option><option value="6">6 detik</option><option value="8">8 detik</option><option value="10">10 detik</option><option value="12">12 detik</option></select></label>
             <label class="studio-field">Orientasi<select id="aiVideoRatio"><option value="9:16" selected>Vertikal 9:16</option><option value="16:9">Lanskap 16:9</option><option value="1:1">Kotak 1:1</option><option value="3:4">Potret 3:4</option></select></label>
