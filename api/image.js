@@ -63,7 +63,7 @@ export default async function handler(req, res) {
         output_format: "jpeg",
         enable_safety_checker: true
       }),
-      signal: AbortSignal.timeout(50000)
+      signal: AbortSignal.timeout(35000)
     });
 
     const raw = await falResponse.text();
@@ -85,7 +85,7 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: "fal tidak mengembalikan tautan gambar yang valid." });
     }
 
-    const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(20000) });
+    const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(15000) });
     if (!imageResponse.ok) {
       return res.status(502).json({ error: "Gambar selesai dibuat tetapi gagal diunduh dari fal." });
     }
