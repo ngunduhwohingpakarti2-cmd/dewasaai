@@ -57,6 +57,40 @@
         <div id="characterStatus" class="character-status" aria-live="polite">Belum ada karakter tersimpan.</div>
         <div id="characterPreview" class="character-preview"></div>
       </section>
+
+      <section class="creator-studio" aria-label="Studio Konten dan Monetisasi">
+        <div class="studio-title"><div><b>✦ Studio Konten & Monetisasi</b><small>Siapkan satu ide menjadi paket konten untuk beberapa platform.</small></div><span class="studio-tag">BETA</span></div>
+        <form id="creatorForm" class="creator-form">
+          <label class="studio-field">Ide atau topik konten<textarea id="creatorTopic" rows="2" maxlength="1200" placeholder="Contoh: review alat dapur hemat untuk keluarga..." required></textarea></label>
+          <div class="studio-grid">
+            <label class="studio-field">Audiens<input id="creatorAudience" maxlength="160" placeholder="Contoh: pemula, keluarga muda"></label>
+            <label class="studio-field">Gaya konten<select id="creatorTone"><option value="informatif dan ramah">Informatif dan ramah</option><option value="santai dan menghibur">Santai dan menghibur</option><option value="profesional dan meyakinkan">Profesional dan meyakinkan</option><option value="storytelling">Storytelling</option></select></label>
+          </div>
+          <fieldset class="platform-options"><legend>Platform tujuan</legend>
+            <label><input type="checkbox" name="creatorPlatform" value="YouTube" checked> YouTube</label>
+            <label><input type="checkbox" name="creatorPlatform" value="TikTok" checked> TikTok</label>
+            <label><input type="checkbox" name="creatorPlatform" value="Instagram" checked> Instagram</label>
+            <label><input type="checkbox" name="creatorPlatform" value="Facebook" checked> Facebook</label>
+          </fieldset>
+          <label class="studio-field">Sumber pendapatan yang dituju<select id="creatorRevenue"><option value="kombinasi monetisasi kreator, affiliate, produk digital, dan jasa">Semua sumber legal</option><option value="monetisasi kreator dan iklan platform">Monetisasi kreator / iklan</option><option value="affiliate marketing dengan disclosure yang jelas">Affiliate marketing</option><option value="produk digital seperti ebook, template, preset, dan kursus">Produk digital</option><option value="jasa kreatif seperti desain, editing, dan penulisan">Jasa kreatif</option><option value="jualan produk atau toko online">Jualan produk / toko online</option></select></label>
+          <button id="creatorGenerateBtn" type="submit">Buat Paket Konten</button>
+        </form>
+        <div id="creatorStatus" class="creator-status" aria-live="polite">Paket konten akan dibuat oleh AI. Periksa dan edit sebelum dipublikasikan.</div>
+        <div id="creatorOutput" class="creator-output" hidden></div>
+        <button id="creatorCopyBtn" class="creator-copy" type="button" hidden>Salin Paket Konten</button>
+        <div class="income-tracker">
+          <b>Catatan Pendapatan (manual)</b>
+          <small>Catat hasil yang benar-benar diterima; angka disimpan di browser ini.</small>
+          <form id="incomeForm" class="income-form">
+            <select id="incomeSource" aria-label="Sumber pendapatan"><option>Affiliate</option><option>Iklan / monetisasi kreator</option><option>Produk digital</option><option>Jasa kreatif</option><option>Penjualan produk</option><option>Lainnya</option></select>
+            <input id="incomeAmount" type="number" min="1" step="1" placeholder="Jumlah rupiah" required>
+            <button type="submit">Catat</button>
+          </form>
+          <div id="incomeSummary" class="income-summary">Total tercatat: Rp0</div>
+          <ul id="incomeEntries" class="income-entries"></ul>
+        </div>
+      </section>
+
       <section id="messages" class="messages">
         <div class="welcome">
           <div class="welcome-icon">✦</div>
@@ -80,6 +114,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-pose-handoff1" defer></script>
+  <script src="/app.js?v=20261213-creator-studio1" defer></script>
 </body>
 </html>
