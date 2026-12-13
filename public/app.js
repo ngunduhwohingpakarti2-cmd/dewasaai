@@ -138,7 +138,7 @@ async function generateImage(text) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt }),
-      signal: AbortSignal.timeout(120000)
+      signal: AbortSignal.timeout(240000)
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `Worker merespons kode ${response.status}.`);
