@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     process.env.API_BASE_URL ||
     "https://generativelanguage.googleapis.com/v1beta/openai"
   ).replace(/\/$/, "");
-  const MODEL = "gemini-2.5-flash-lite";
+  const MODEL = "gemini-3.5-flash-lite";
 
   if (!API_KEY || !MODEL) {
     return res.status(503).json({
