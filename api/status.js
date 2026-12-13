@@ -17,3 +17,5 @@ export default function handler(req, res) {
     videoModel: AGNES_API_KEY ? "agnes-video-2.5-flash" : null
   });
 }
+
+// Ensure the latest Agnes video status fields are deployed.
