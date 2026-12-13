@@ -125,7 +125,7 @@ async function send(text) {
 
 async function blobToReference(blob) {
   const bitmap = await createImageBitmap(blob);
-  const scale = Math.min(1, 512 / bitmap.width, 512 / bitmap.height);
+  const scale = Math.min(1, 480 / bitmap.width, 480 / bitmap.height);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -154,7 +154,7 @@ async function runImageAction(mode) {
   const resultBox = bubble("assistant", mode === "edit" ? "Sedang mengedit foto sebelumnya…" : "Sedang membuat potret…");
 
   try {
-    const payload = { prompt, mode, aspectRatio: "portrait" };
+    const payload = { prompt: mode === "edit" ? `Edit the provided reference image (input_image_0) directly. Keep the same main subject, face, identity, pose, body proportions, and camera framing. Apply only the requested change; do not create a different scene or add glass-like shards, fragments, reflections, or geometric distortions. Requested edit: ${prompt}` : prompt, mode, aspectRatio: "portrait" };
     if (mode === "edit") {
       payload.imageBase64 = lastImageBase64;
       payload.imageMimeType = lastImageMimeType;
