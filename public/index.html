@@ -135,6 +135,15 @@
       </section>
 
 
+
+      <section class="ai-scene-studio" aria-label="AI Pembuat Adegan dan Narasi">
+        <div class="studio-title"><div><b>✦ AI Pembuat Adegan & Narasi</b><small>Ubah naskah menjadi daftar adegan, buat visual satu per satu, dan dengarkan narasinya.</small></div><span class="studio-tag">TAHAP 5</span></div>
+        <label class="studio-field">Tempel naskah video<textarea id="sceneScript" rows="5" maxlength="8000" placeholder="Tempel naskah dan storyboard dari Studio Video Pendek di sini..."></textarea></label>
+        <div class="ai-scene-actions"><button id="splitScriptBtn" type="button">✦ Pecah Naskah Menjadi Adegan</button><span id="aiSceneStatus" class="creator-status" aria-live="polite">AI akan menyusun adegan, prompt visual, dan teks narasi.</span></div>
+        <div id="aiSceneList" class="ai-scene-list"></div>
+        <div class="production-note">Pratinjau suara memakai text-to-speech perangkat. Agar suara masuk ke video hasil render, unggah file narasi/audio di Studio Produksi Video. Pembuatan gambar AI memakai layanan gambar yang tersedia dan dapat terkena batas kuota.</div>
+      </section>
+
       <section class="production-studio" aria-label="Studio Produksi Video">
         <div class="studio-title"><div><b>✦ Studio Produksi Video</b><small>Susun visual adegan, masukkan narasi, lalu render video di perangkat ini.</small></div><span class="studio-tag">TAHAP 4</span></div>
         <div class="production-note">Tidak memakai kuota Cloudflare atau Puter. Siapkan gambar untuk tiap adegan dan file narasi audio (opsional). File diproses di browser perangkat ini.</div>
@@ -176,6 +185,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-production-studio4" defer></script>
+  <script src="/app.js?v=20261213-ai-scenes5" defer></script>
 </body>
 </html>
