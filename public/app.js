@@ -141,13 +141,16 @@ async function generateImage(text) {
       body: JSON.stringify({ prompt }),
       signal: AbortSignal.timeout(240000)
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `Worker merespons kode ${response.status}.`);
-    if (!data.image) throw new Error("Worker tidak mengirimkan gambar.");
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || `Worker merespons kode ${response.status}.`);
+    }
+    const imageBlob = await response.blob();
+    if (!imageBlob.size) throw new Error("Worker tidak mengirimkan gambar.");
 
     resultBox.textContent = "";
     const img = document.createElement("img");
-    img.src = data.image;
+    img.src = URL.createObjectURL(imageBlob);
     img.alt = "Gambar hasil generasi DewasaAI";
     img.loading = "lazy";
     img.style.display = "block";
