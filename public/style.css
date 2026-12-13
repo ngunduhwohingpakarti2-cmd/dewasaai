@@ -155,3 +155,11 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 .ai-scene-card-actions button:last-child { background:#087f8c; }
 .ai-scene-image { display:block; width:100%; max-height:320px; object-fit:contain; margin-top:10px; border-radius:9px; background:#101827; }
 @media(max-width:650px) { .ai-scene-studio { margin:10px 12px 0; } }
+
+/* Upload foto directly beside the main chat composer. */
+#chatForm .chat-upload-row { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin-bottom:9px; }
+#chatForm .chat-upload-row button { margin:0; padding:9px 13px; font-size:13px; }
+#chatPhotoStatus { color:#aebbd0; font-size:11px; line-height:1.4; }
+#chatPhotoPreview { display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:8px; border:1px solid #40506a; border-radius:10px; background:#1b293c; }
+#chatPhotoPreview img { width:auto; max-width:92px; height:auto; max-height:110px; object-fit:contain; border-radius:7px; }
+#chatPhotoPreview button { padding:7px 10px; background:#573c55; font-size:11px; }
