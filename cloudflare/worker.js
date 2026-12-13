@@ -2,7 +2,7 @@ const GENERATE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
-const SIZES = { portrait: { width: 384, height: 512 }, square: { width: 512, height: 512 }, landscape: { width: 512, height: 384 } };
+const SIZES = { portrait: { width: 512, height: 768 }, square: { width: 768, height: 768 }, landscape: { width: 768, height: 512 } };
 const MAX_IMAGE_BASE64_LENGTH = 8000000;
 
 function cors() {
@@ -39,13 +39,12 @@ export default {
         status: "ready",
         model: GENERATE_MODEL,
         models: { generate: GENERATE_MODEL, edit: EDIT_MODEL },
-        defaultImage: { width: 384, height: 512, orientation: "portrait", steps: 4 },
+        defaultImage: { width: 512, height: 768, orientation: "portrait", steps: 4, guidance: 4.5 },
         supportedModes: ["generate", "edit"],
         freeTier: {
           plan: "Workers Free",
           dailyNeurons: 10000,
-          estimatedImagesPerDay: 50,
-          note: "Estimate based on 1024x768 output; actual usage may vary."
+          note: "Daily usage depends on the selected model, output size, and reference-image size. Klein 9B edits consume substantially more quota than Klein 4B generation."
         },
         usage: "POST JSON { prompt, mode?, imageBase64?, aspectRatio? }"
       });
@@ -75,9 +74,14 @@ export default {
 
       // FLUX.2 Klein 4B requires multipart form data and uses a fixed 4-step process.
       const form = new FormData();
-      form.set("prompt", prompt);
+      const humanSubject = /woman|man|person|people|girl|boy|female|male|wanita|pria|perempuan|lelaki|cewek|cowok|orang|model/i.test(prompt);
+      const qualityPrompt = humanSubject
+        ? `${prompt}. Photorealistic natural human anatomy, one coherent body, exactly two arms and two legs when fully visible, naturally formed hands and feet, anatomically correct joints, realistic body proportions, clean unobstructed silhouette, natural lighting and realistic skin texture. Do not duplicate, split, fuse, or distort limbs.`
+        : prompt;
+      form.set("prompt", qualityPrompt);
       form.set("width", String(width));
       form.set("height", String(height));
+      form.set("guidance", "4.5");
 
       if (mode === "edit") {
         if (typeof body.imageBase64 !== "string" || !body.imageBase64) return json({ error: "Foto referensi untuk diedit belum tersedia." }, 400);
