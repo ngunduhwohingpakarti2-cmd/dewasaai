@@ -603,7 +603,7 @@ function buildLocalVideoPackage(topic, format, duration, style, audience, platfo
     "Judul: Hal penting yang perlu diketahui tentang " + subject,
     "Caption: Ringkasan singkat tentang " + subject + ". Periksa sumber dan sesuaikan dengan kebutuhanmu.",
     "CTA: Apa pertanyaanmu tentang topik ini? Tulis dengan sopan di komentar.",
-    "Hashtag: #" + subject.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, "") + " #edukasi #tips",
+    "Hashtag: #" + subject.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "") + " #edukasi #tips",
     "",
     "H. ASET YANG DISIAPKAN",
     "Rekaman orisinal, subtitle, dan musik/suara yang memiliki izin penggunaan.",
