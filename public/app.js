@@ -1191,10 +1191,28 @@ videoCopyBtn.addEventListener("click", async () => {
     download.hidden = true;
     status.textContent = "Mengirim permintaan ke Agnes Video 2.5 Flash…";
     try {
-      const created = await request("/api/video", {
-        method: "POST",
-        body: JSON.stringify({ prompt: text, seconds: seconds.value, aspect_ratio: ratio.value })
-      });
+      let created;
+      for (let queueAttempt = 0; queueAttempt < 4; queueAttempt++) {
+        try {
+          created = await request("/api/video", {
+            method: "POST",
+            body: JSON.stringify({ prompt: text, seconds: seconds.value, aspect_ratio: ratio.value })
+          });
+          break;
+        } catch (submitError) {
+          const detail = String(submitError.message || "");
+          const isQueueFull = /queue[_ ]full|video queue is full/i.test(detail);
+          if (!isQueueFull || queueAttempt === 3) {
+            if (isQueueFull) {
+              throw new Error("Antrean Agnes sedang penuh. Permintaan belum diterima. Tunggu 2–5 menit, lalu tekan Generate lagi. Tidak perlu mengganti API Key.");
+            }
+            throw submitError;
+          }
+          const delayMs = 20000 * (queueAttempt + 1);
+          status.textContent = "Antrean Agnes sedang penuh. Mencoba ulang otomatis dalam " + Math.round(delayMs / 1000) + " detik (" + (queueAttempt + 1) + "/3)…";
+          await wait(delayMs);
+        }
+      }
       const videoId = created.video_id || created.id || created.data?.video_id || created.data?.id;
       if (!videoId) throw new Error("Agnes tidak mengembalikan ID tugas video.");
       status.textContent = "Tugas diterima. Video sedang dibuat; halaman ini akan memeriksa hasil secara berkala.";
