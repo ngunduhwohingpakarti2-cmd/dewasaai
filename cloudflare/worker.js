@@ -1,8 +1,8 @@
 const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
-const IMAGE_WIDTH = 768;
-const IMAGE_HEIGHT = 576;
+const IMAGE_WIDTH = 512;
+const IMAGE_HEIGHT = 384;
 
 function cors() {
   return {
@@ -85,11 +85,14 @@ export default {
         return json({ error: "Model tidak mengembalikan gambar." }, 502);
       }
 
-      return json({
-        image: `data:image/png;base64,${result.image}`,
-        model: MODEL,
-        width: IMAGE_WIDTH,
-        height: IMAGE_HEIGHT
+      const binary = Uint8Array.from(atob(result.image), (char) => char.charCodeAt(0));
+      return new Response(binary, {
+        status: 200,
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": "no-store",
+          ...cors()
+        }
       });
     } catch (error) {
       return json({
