@@ -139,3 +139,19 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 #productionPreview { display:block; width:100%; max-width:420px; max-height:560px; margin-top:12px; border-radius:10px; background:#000; }
 .production-download { display:inline-block; margin-top:10px; padding:11px 14px; border-radius:9px; background:#087f8c; color:#fff; font-weight:bold; text-decoration:none; }
 @media(max-width:650px) { .production-studio { margin:10px 12px 0; } .production-toolbar { grid-template-columns:1fr; } }
+
+
+/* Stage 5: AI storyboard and scene controls. */
+.ai-scene-studio { margin:14px 18px 0; padding:15px; border:1px solid #344258; border-radius:14px; background:#172337; }
+.ai-scene-studio .studio-title { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+.ai-scene-studio .studio-title small { display:block; color:#aebbd0; font-size:12px; line-height:1.5; margin-top:5px; }
+.ai-scene-studio textarea { display:block; width:100%; margin-top:8px; padding:10px; border:1px solid #40506a; border-radius:9px; background:#101827; color:white; font:inherit; resize:vertical; }
+.ai-scene-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:10px; }
+.ai-scene-actions button, .ai-scene-card-actions button { padding:10px 12px; font-size:12px; }
+.ai-scene-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:11px; margin-top:12px; }
+.ai-scene-card { min-width:0; padding:12px; border:1px solid #40506a; border-radius:10px; background:#1b293c; color:#d5ddec; font-size:12px; }
+.ai-scene-card textarea { margin:6px 0 10px; }
+.ai-scene-card-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.ai-scene-card-actions button:last-child { background:#087f8c; }
+.ai-scene-image { display:block; width:100%; max-height:320px; object-fit:contain; margin-top:10px; border-radius:9px; background:#101827; }
+@media(max-width:650px) { .ai-scene-studio { margin:10px 12px 0; } }
