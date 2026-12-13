@@ -125,7 +125,7 @@ async function send(text) {
 
 async function blobToReference(blob) {
   const bitmap = await createImageBitmap(blob);
-  const scale = Math.min(1, 480 / bitmap.width, 480 / bitmap.height);
+  const scale = Math.min(1, 511 / bitmap.width, 511 / bitmap.height);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
