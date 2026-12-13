@@ -539,3 +539,62 @@ if ("serviceWorker" in navigator) {
 }
 
 refreshStatus();
+
+
+/* Stage 2: short-form video script and storyboard studio. */
+const videoForm = document.querySelector("#videoForm");
+const videoStatus = document.querySelector("#videoStatus");
+const videoOutput = document.querySelector("#videoOutput");
+const videoCopyBtn = document.querySelector("#videoCopyBtn");
+const videoGenerateBtn = document.querySelector("#videoGenerateBtn");
+let latestVideoPackage = "";
+videoForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const topic = document.querySelector("#videoTopic").value.trim();
+  if (!topic) return;
+  videoGenerateBtn.disabled = true;
+  videoCopyBtn.hidden = true;
+  videoOutput.hidden = false;
+  videoOutput.textContent = "Sedang menyusun naskah dan storyboard…";
+  videoStatus.textContent = "Menghubungi AI DewasaAI…";
+  const brief = [
+    "Kamu adalah produser video pendek dan penulis naskah berbahasa Indonesia. Buat paket produksi yang praktis, orisinal, dan sesuai brief.",
+    "TOPIK/PRODUK: " + topic,
+    "FORMAT: " + document.querySelector("#videoFormat").value,
+    "DURASI TARGET: " + document.querySelector("#videoDuration").value,
+    "GAYA: " + document.querySelector("#videoStyle").value,
+    "AUDIENS: " + (document.querySelector("#videoAudience").value.trim() || "penonton umum"),
+    "PLATFORM: " + document.querySelector("#videoPlatform").value,
+    "SUSUN OUTPUT DENGAN BAGIAN: A. konsep dan nilai unik untuk penonton; B. tiga alternatif hook 1-3 detik; C. naskah voice-over/dialog lengkap dengan perkiraan waktu; D. storyboard tabel adegan berisi waktu, visual/aksi, framing kamera, teks layar, dan audio; E. daftar shot/B-roll yang harus direkam sendiri atau dibuat dengan aset berlisensi; F. arahan editing (pacing, transisi, subtitle, rasio 9:16, dan penutup); G. judul, caption, CTA, dan hashtag yang relevan; H. daftar aset/audio yang perlu disiapkan; I. checklist verifikasi fakta, hak cipta, izin talent/lokasi, disclosure affiliate/sponsor, dan penandaan konten sintetis jika diwajibkan platform.",
+    "Jangan mengarang spesifikasi, manfaat, harga, testimoni, atau hasil produk. Tandai klaim yang harus dicek. Jangan gunakan cuplikan, musik, logo, atau foto milik pihak lain tanpa hak. Jangan menyarankan engagement palsu, spam, atau produksi massal repetitif. Buat sudut pandang spesifik dan substansi yang berbeda, bukan sekadar mengganti judul pada template yang sama.",
+    "Jika topik berupa promosi/affiliate, sertakan disclosure yang jelas dan hindari klaim menyesatkan. Video ini adalah rencana produksi, bukan file video final. Beri format ringkas dan siap dipakai."
+  ].join("\n\n");
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: brief }] }),
+      signal: AbortSignal.timeout(90000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.reply) throw new Error(data.error || "AI tidak mengembalikan naskah.");
+    latestVideoPackage = data.reply;
+    videoOutput.textContent = latestVideoPackage;
+    videoCopyBtn.hidden = false;
+    videoStatus.textContent = "Naskah siap. Tinjau akurasi, izin aset, dan disclosure sebelum merekam atau menerbitkan.";
+  } catch (error) {
+    videoOutput.textContent = "Gagal membuat naskah: " + (error.message || "Periksa koneksi AI.");
+    videoStatus.textContent = "Pembuatan naskah gagal.";
+  } finally {
+    videoGenerateBtn.disabled = false;
+  }
+});
+videoCopyBtn.addEventListener("click", async () => {
+  if (!latestVideoPackage) return;
+  try {
+    await navigator.clipboard.writeText(latestVideoPackage);
+    videoStatus.textContent = "Naskah video disalin.";
+  } catch {
+    videoStatus.textContent = "Clipboard tidak tersedia. Pilih dan salin teks hasil secara manual.";
+  }
+});
