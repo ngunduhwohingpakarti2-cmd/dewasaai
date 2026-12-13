@@ -9,6 +9,12 @@ const messages = document.querySelector("#messages");
 const sendBtn = document.querySelector("#sendBtn");
 const imageBtn = document.querySelector("#imageBtn");
 const editBtn = document.querySelector("#editBtn");
+const characterFile = document.querySelector("#characterFile");
+const characterName = document.querySelector("#characterName");
+const saveCharacterBtn = document.querySelector("#saveCharacterBtn");
+const useCharacter = document.querySelector("#useCharacter");
+const characterStatus = document.querySelector("#characterStatus");
+const characterPreview = document.querySelector("#characterPreview");
 
 const IMAGE_API = "https://dewasaai-image.ngunduhwohingpakarti2.workers.dev";
 
@@ -17,6 +23,34 @@ let sending = false;
 let generatingImage = false;
 let lastImageBase64 = null;
 let lastImageMimeType = "image/jpeg";
+let pendingCharacter = null;
+let savedCharacter = loadSavedCharacter();
+
+function loadSavedCharacter() {
+  try {
+    const item = JSON.parse(localStorage.getItem("dewasaai-character") || "null");
+    return item && typeof item.base64 === "string" && item.base64 ? item : null;
+  } catch { return null; }
+}
+
+function renderCharacter() {
+  const character = savedCharacter || pendingCharacter;
+  characterStatus.textContent = savedCharacter
+    ? "Tersimpan: " + (savedCharacter.name || "Karakter Saya")
+    : pendingCharacter ? "Foto siap disimpan." : "Belum ada karakter tersimpan.";
+  characterPreview.replaceChildren();
+  if (character?.base64) {
+    const img = document.createElement("img");
+    img.src = "data:" + (character.mimeType || "image/jpeg") + ";base64," + character.base64;
+    img.alt = "Referensi karakter";
+    characterPreview.append(img);
+  }
+  useCharacter.disabled = !savedCharacter;
+  if (!savedCharacter) useCharacter.checked = false;
+  saveCharacterBtn.disabled = !pendingCharacter && !lastImageBase64;
+}
+
+renderCharacter();
 
 if (sessionStorage.getItem("dewasaai-adult") === "yes") {
   gate.style.display = "none";
@@ -137,6 +171,9 @@ async function blobToReference(blob) {
 
 async function runImageAction(mode) {
   const prompt = String(input.value || "").trim();
+  const useSavedCharacter = mode === "generate" && useCharacter.checked && savedCharacter;
+  const requestMode = (mode === "edit" || useSavedCharacter) ? "edit" : "generate";
+  const reference = useSavedCharacter ? savedCharacter : { base64: lastImageBase64, mimeType: lastImageMimeType };
   if (!prompt || generatingImage) {
     if (!prompt) bubble("assistant", "Tulis deskripsi gambar atau perubahan yang diinginkan.");
     return;
@@ -150,14 +187,23 @@ async function runImageAction(mode) {
   updateButtons();
   input.value = "";
   input.style.height = "auto";
-  bubble("user", (mode === "edit" ? "Edit foto terakhir: " : "Buat potret: ") + prompt);
-  const resultBox = bubble("assistant", mode === "edit" ? "Sedang mengedit foto sebelumnya…" : "Sedang membuat potret…");
+  const label = useSavedCharacter ? "Adegan Karakter Saya: " : mode === "edit" ? "Edit foto terakhir: " : "Buat potret: ";
+  bubble("user", label + prompt);
+  const resultBox = bubble("assistant", useSavedCharacter ? "Sedang membuat adegan dengan karakter tersimpan…" : mode === "edit" ? "Sedang mengedit foto sebelumnya…" : "Sedang membuat potret…");
 
   try {
-    const payload = { prompt: mode === "edit" ? `Edit image 0 (the uploaded reference image). Apply this requested change clearly and visibly: ${prompt}. Preserve the identity and all details that are not part of the requested change. Do not merely reproduce the original image; the requested change must be noticeable.` : prompt, mode, aspectRatio: "portrait" };
-    if (mode === "edit") {
-      payload.imageBase64 = lastImageBase64;
-      payload.imageMimeType = lastImageMimeType;
+    const payload = {
+      prompt: useSavedCharacter
+        ? `Use the uploaded reference image as the identity reference for the same clearly adult woman. Create a new scene and preserve her recognizable facial identity, face shape, hairstyle and key visual traits as consistently as possible. Follow this requested pose, clothing and setting: ${prompt}`
+        : mode === "edit"
+          ? `Edit image 0 (the uploaded reference image). Apply this requested change clearly and visibly: ${prompt}. Preserve identity and details not involved in the requested change.`
+          : prompt,
+      mode: requestMode,
+      aspectRatio: "portrait"
+    };
+    if (requestMode === "edit") {
+      payload.imageBase64 = reference.base64;
+      payload.imageMimeType = reference.mimeType || "image/jpeg";
     }
     const response = await fetch(IMAGE_API, {
       method: "POST",
@@ -174,6 +220,7 @@ async function runImageAction(mode) {
     const ref = await blobToReference(blob);
     lastImageBase64 = ref.base64;
     lastImageMimeType = ref.mimeType;
+    renderCharacter();
 
     resultBox.textContent = "";
     const img = document.createElement("img");
@@ -202,6 +249,40 @@ form.addEventListener("submit", (event) => {
 
 imageBtn.addEventListener("click", () => runImageAction("generate"));
 editBtn.addEventListener("click", () => runImageAction("edit"));
+
+characterFile.addEventListener("change", async () => {
+  const file = characterFile.files?.[0];
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    characterStatus.textContent = "Gunakan foto JPG, PNG, atau WEBP.";
+    characterFile.value = "";
+    return;
+  }
+  try {
+    const ref = await blobToReference(file);
+    pendingCharacter = { ...ref, name: characterName.value.trim() || "Karakter Saya" };
+    renderCharacter();
+  } catch {
+    characterStatus.textContent = "Foto tidak dapat dibaca.";
+  }
+});
+
+saveCharacterBtn.addEventListener("click", () => {
+  const source = pendingCharacter || (lastImageBase64
+    ? { base64: lastImageBase64, mimeType: lastImageMimeType }
+    : null);
+  if (!source) return;
+  const name = characterName.value.trim().slice(0, 40) || "Karakter Saya";
+  const record = { ...source, name };
+  try {
+    localStorage.setItem("dewasaai-character", JSON.stringify(record));
+    savedCharacter = record;
+    pendingCharacter = null;
+    renderCharacter();
+  } catch {
+    characterStatus.textContent = "Penyimpanan penuh. Gunakan foto yang lebih kecil.";
+  }
+});
 
 input.addEventListener("input", () => {
   input.style.height = "auto";
