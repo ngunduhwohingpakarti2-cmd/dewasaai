@@ -1400,7 +1400,23 @@ videoCopyBtn.addEventListener("click", async () => {
   const prompt = document.querySelector("#aiVideoPrompt");
   const seconds = document.querySelector("#aiVideoSeconds");
   const ratio = document.querySelector("#aiVideoRatio");
+  const photoInput = document.querySelector("#aiVideoPhoto");
+  const photoPreview = document.querySelector("#aiVideoPhotoPreview");
   const button = document.querySelector("#aiVideoGenerateBtn");
+  let selectedPhoto = null;
+  photoInput?.addEventListener("change", () => {
+    selectedPhoto = photoInput.files?.[0] || null;
+    if (!selectedPhoto) { photoPreview.hidden = true; photoPreview.removeAttribute("src"); return; }
+    if (!/^image\\/(jpeg|png|webp)$/.test(selectedPhoto.type) || selectedPhoto.size > 4 * 1024 * 1024) {
+      status.textContent = "Pilih foto JPG, PNG, atau WebP dengan ukuran maksimal 4 MB.";
+      photoInput.value = "";
+      selectedPhoto = null;
+      photoPreview.hidden = true;
+      return;
+    }
+    photoPreview.src = URL.createObjectURL(selectedPhoto);
+    photoPreview.hidden = false;
+  });
   const status = document.querySelector("#aiVideoStatus");
   const progress = document.querySelector("#aiVideoProgress");
   const preview = document.querySelector("#aiVideoPreview");
@@ -1427,26 +1443,42 @@ videoCopyBtn.addEventListener("click", async () => {
     if (busy) return;
     const text = prompt.value.trim();
     if (text.length < 8) { status.textContent = "Deskripsi video terlalu pendek."; return; }
+    if (selectedPhoto && selectedPhoto.size > 4 * 1024 * 1024) { status.textContent = "Ukuran foto maksimal 4 MB."; return; }
     busy = true;
     button.disabled = true;
     progress.hidden = false;
     progress.value = 3;
     preview.hidden = true;
     download.hidden = true;
-    status.textContent = "Mengirim permintaan ke Agnes Video 2.5 Flash…";
+    status.textContent = selectedPhoto ? "Mengirim foto ke Agnes untuk dianimasikan…" : "Mengirim permintaan text-to-video ke Agnes…";
     try {
       let created;
       let fallbackUsed = false;
-      for (let queueAttempt = 0; queueAttempt < 4; queueAttempt++) {
+      let firstFrame = null;
+      if (selectedPhoto) {
+        firstFrame = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Foto tidak dapat dibaca."));
+          reader.readAsDataURL(selectedPhoto);
+        });
+      }
+      for (let queueAttempt = 0; queueAttempt < (selectedPhoto ? 1 : 4); queueAttempt++) {
         try {
           created = await request("/api/video", {
             method: "POST",
-            body: JSON.stringify({ prompt: text, seconds: seconds.value, aspect_ratio: ratio.value })
+            body: JSON.stringify({
+              prompt: text,
+              seconds: seconds.value,
+              aspect_ratio: ratio.value,
+              ...(selectedPhoto ? { mode: "img2video", first_frame: firstFrame } : {})
+            })
           });
           break;
         } catch (submitError) {
           const detail = String(submitError.message || "");
           const isQueueFull = /queue[_ ]full|video queue is full/i.test(detail);
+          if (selectedPhoto) throw new Error("Animasi dari foto gagal; tidak dialihkan ke text-to-video agar foto referensimu tidak diabaikan. " + detail);
           if (!isQueueFull || queueAttempt === 3) {
             if (isQueueFull) {
               status.textContent = "Antrean Agnes penuh. Beralih ke cadangan video teks animasi JSON2Video…";
