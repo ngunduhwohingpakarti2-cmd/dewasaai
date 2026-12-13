@@ -8,12 +8,15 @@ const input = document.querySelector("#prompt");
 const messages = document.querySelector("#messages");
 const sendBtn = document.querySelector("#sendBtn");
 const imageBtn = document.querySelector("#imageBtn");
+const editBtn = document.querySelector("#editBtn");
 
 const IMAGE_API = "https://dewasaai-image.ngunduhwohingpakarti2.workers.dev";
 
 let history = [];
 let sending = false;
 let generatingImage = false;
+let lastImageBase64 = null;
+let lastImageMimeType = "image/jpeg";
 
 if (sessionStorage.getItem("dewasaai-adult") === "yes") {
   gate.style.display = "none";
@@ -70,6 +73,7 @@ async function refreshStatus() {
 function updateButtons() {
   sendBtn.disabled = sending;
   imageBtn.disabled = generatingImage;
+  editBtn.disabled = generatingImage || !lastImageBase64;
 }
 
 async function send(text) {
@@ -119,10 +123,26 @@ async function send(text) {
   }
 }
 
-async function generateImage(text) {
-  const prompt = String(text || "").trim();
+async function blobToReference(blob) {
+  const bitmap = await createImageBitmap(blob);
+  const scale = Math.min(1, 512 / bitmap.width, 512 / bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const data = canvas.toDataURL("image/jpeg", 0.88);
+  return { base64: data.split(",")[1], mimeType: "image/jpeg" };
+}
+
+async function runImageAction(mode) {
+  const prompt = String(input.value || "").trim();
   if (!prompt || generatingImage) {
-    if (!prompt) bubble("assistant", "Tulis deskripsi gambar terlebih dahulu.");
+    if (!prompt) bubble("assistant", "Tulis deskripsi gambar atau perubahan yang diinginkan.");
+    return;
+  }
+  if (mode === "edit" && !lastImageBase64) {
+    bubble("assistant", "Buat gambar terlebih dahulu sebelum mengeditnya.");
     return;
   }
 
@@ -130,28 +150,35 @@ async function generateImage(text) {
   updateButtons();
   input.value = "";
   input.style.height = "auto";
-  bubble("user", "Buat gambar: " + prompt);
-  const resultBox = bubble("assistant", "Sedang membuat gambar. Mohon tunggu…");
+  bubble("user", (mode === "edit" ? "Edit foto terakhir: " : "Buat potret: ") + prompt);
+  const resultBox = bubble("assistant", mode === "edit" ? "Sedang mengedit foto sebelumnya…" : "Sedang membuat potret…");
 
   try {
-    resultBox.textContent = "Sedang mengirim perintah langsung ke mesin gambar…";
+    const payload = { prompt, mode, aspectRatio: "portrait" };
+    if (mode === "edit") {
+      payload.imageBase64 = lastImageBase64;
+      payload.imageMimeType = lastImageMimeType;
+    }
     const response = await fetch(IMAGE_API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(240000)
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       throw new Error(data.error || `Worker merespons kode ${response.status}.`);
     }
-    const imageBlob = await response.blob();
-    if (!imageBlob.size) throw new Error("Worker tidak mengirimkan gambar.");
+    const blob = await response.blob();
+    if (!blob.size) throw new Error("Worker tidak mengirimkan gambar.");
+    const ref = await blobToReference(blob);
+    lastImageBase64 = ref.base64;
+    lastImageMimeType = ref.mimeType;
 
     resultBox.textContent = "";
     const img = document.createElement("img");
-    img.src = URL.createObjectURL(imageBlob);
-    img.alt = "Gambar hasil generasi DewasaAI";
+    img.src = URL.createObjectURL(blob);
+    img.alt = "Gambar hasil DewasaAI";
     img.loading = "lazy";
     img.style.display = "block";
     img.style.width = "100%";
@@ -160,7 +187,7 @@ async function generateImage(text) {
     img.style.borderRadius = "12px";
     resultBox.append(img);
   } catch (error) {
-    resultBox.textContent = "Gagal membuat gambar: " + (error.message || "Periksa Worker Cloudflare.");
+    resultBox.textContent = (mode === "edit" ? "Gagal mengedit foto: " : "Gagal membuat gambar: ") + (error.message || "Periksa Worker Cloudflare.");
   } finally {
     generatingImage = false;
     updateButtons();
@@ -173,7 +200,8 @@ form.addEventListener("submit", (event) => {
   send(input.value);
 });
 
-imageBtn.addEventListener("click", () => generateImage(input.value));
+imageBtn.addEventListener("click", () => runImageAction("generate"));
+editBtn.addEventListener("click", () => runImageAction("edit"));
 
 input.addEventListener("input", () => {
   input.style.height = "auto";
@@ -188,6 +216,8 @@ document.querySelectorAll("[data-prompt]").forEach((button) => {
 
 document.querySelector("#newChat").addEventListener("click", () => {
   history = [];
+  lastImageBase64 = null;
+  updateButtons();
   messages.innerHTML = `
     <div class="welcome">
       <div class="welcome-icon">✦</div>
