@@ -113,6 +113,23 @@
       </section>
 
 
+
+      <section class="video-studio" aria-label="Generator Video AI">
+        <div class="studio-title"><div><b>✦ Generator Video AI — Text-to-Video</b><small>Buat klip bergerak langsung dari deskripsi teks menggunakan Agnes Video 2.5 Flash.</small></div><span class="studio-tag">AI VIDEO</span></div>
+        <form id="aiVideoForm" class="creator-form">
+          <label class="studio-field">Deskripsi video<textarea id="aiVideoPrompt" rows="4" maxlength="3000" placeholder="Contoh: A cinematic shot of a woman walking slowly through a sunlit garden, gentle breeze moving her hair, smooth camera movement, realistic motion..." required></textarea></label>
+          <div class="studio-grid">
+            <label class="studio-field">Durasi<select id="aiVideoSeconds"><option value="4">4 detik</option><option value="5" selected>5 detik</option><option value="6">6 detik</option><option value="8">8 detik</option><option value="10">10 detik</option><option value="12">12 detik</option></select></label>
+            <label class="studio-field">Orientasi<select id="aiVideoRatio"><option value="9:16" selected>Vertikal 9:16</option><option value="16:9">Lanskap 16:9</option><option value="1:1">Kotak 1:1</option><option value="3:4">Potret 3:4</option></select></label>
+          </div>
+          <button id="aiVideoGenerateBtn" type="submit">▶ Buat Video AI</button>
+        </form>
+        <div id="aiVideoStatus" class="creator-status" aria-live="polite">Memerlukan AGNES_API_KEY di Vercel. Hanya model Flash 720p; tidak ada layanan berbayar otomatis.</div>
+        <progress id="aiVideoProgress" max="100" value="0" hidden></progress>
+        <video id="aiVideoPreview" controls playsinline style="width:100%;max-height:520px;border-radius:12px;margin-top:12px" hidden></video>
+        <a id="aiVideoDownload" class="production-download" hidden target="_blank" rel="noopener">Unduh Video AI</a>
+      </section>
+
       <section class="product-studio" aria-label="Pembuat Produk Digital dan Affiliate">
         <div class="studio-title"><div><b>✦ Pembuat Produk Digital & Affiliate</b><small>Ubah keahlian atau produk menjadi konsep, materi jualan, dan konten promosi.</small></div><span class="studio-tag">TAHAP 3</span></div>
         <form id="productForm" class="creator-form">
@@ -186,6 +203,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-fal1" defer></script>
+  <script src="/app.js?v=20261213-agnes-video1" defer></script>
 </body>
 </html>
