@@ -74,11 +74,9 @@ export default {
 
       // FLUX.2 Klein 4B requires multipart form data and uses a fixed 4-step process.
       const form = new FormData();
-      const humanSubject = /woman|man|person|people|girl|boy|female|male|wanita|pria|perempuan|lelaki|cewek|cowok|orang|model/i.test(prompt);
-      const qualityPrompt = humanSubject
-        ? `${prompt}. Photorealistic natural human anatomy, one coherent body, exactly two arms and two legs when fully visible, naturally formed hands and feet, anatomically correct joints, realistic body proportions, clean unobstructed silhouette, natural lighting and realistic skin texture. Do not duplicate, split, fuse, or distort limbs.`
-        : prompt;
-      form.set("prompt", qualityPrompt);
+      // Send the user's prompt without automatic anatomy/pose additions.
+      // Extra appended wording can change intent and may cause false-positive moderation.
+      form.set("prompt", prompt);
       form.set("width", String(width));
       form.set("height", String(height));
       form.set("guidance", "4.5");
@@ -116,9 +114,14 @@ export default {
         }
       });
     } catch (error) {
+      const message = error && error.message ? error.message : "Gagal membuat gambar.";
+      const flagged = /3030|flagged|sexual|moderation|safety/i.test(message);
       return json({
-        error: error && error.message ? error.message : "Gagal membuat gambar."
-      }, 500);
+        error: flagged
+          ? "Permintaan ditolak oleh moderasi model (kode 3030). Prompt dikirim tanpa tambahan otomatis dari Worker. Coba deskripsi non-eksplisit; moderasi tidak dapat dinonaktifkan."
+          : message,
+        code: flagged ? "MODEL_MODERATION" : "IMAGE_GENERATION_ERROR"
+      }, flagged ? 422 : 500);
     }
   }
 };
