@@ -202,12 +202,16 @@ async function generateWithPuter(prompt, reference) {
   if (!puter.auth.isSignedIn()) {
     throw new Error("Kuota Cloudflare habis. Hubungkan akun Puter melalui tombol Hubungkan Puter, lalu coba lagi.");
   }
+  const hasReference = Boolean(reference?.base64);
   const options = {
-    model: "replicate:black-forest-labs/flux-schnell",
+    // FLUX Schnell is text-to-image oriented. Use an image-editing model
+    // whenever a character/reference image is supplied.
+    model: hasReference ? "replicate:google/nano-banana-2" : "replicate:black-forest-labs/flux-schnell",
     aspect_ratio: "2:3"
   };
-  if (reference?.base64) {
-    options.input_image = "data:" + (reference.mimeType || "image/jpeg") + ";base64," + reference.base64;
+  if (hasReference) {
+    const referenceDataUri = "data:" + (reference.mimeType || "image/jpeg") + ";base64," + reference.base64;
+    options.input_images = [referenceDataUri];
     options.input_image_mime_type = reference.mimeType || "image/jpeg";
   }
   let image;
@@ -269,7 +273,7 @@ async function runImageAction(mode) {
   try {
     const payload = {
       prompt: useSavedCharacter
-        ? `Use the uploaded reference image as the identity reference for the same clearly adult woman. Create a new scene and preserve her recognizable facial identity, face shape, hairstyle and key visual traits as consistently as possible. Follow this requested pose, clothing and setting: ${prompt}`
+        ? `IMAGE-TO-IMAGE CHARACTER IDENTITY TASK. The attached reference photo is the required identity source, not merely inspiration. Generate the SAME clearly adult woman shown in that reference. Preserve her exact recognizable identity: facial structure, eyes, nose, lips, skin tone, hairstyle and distinctive features. Do not substitute a different person, do not invent a new face, and do not omit the referenced woman. Change only the scene, pose, outfit and background as requested. The woman must remain the main visible subject. Requested scene and details: ${prompt}`
         : mode === "edit"
           ? `Edit image 0 (the uploaded reference image). Apply this requested change clearly and visibly: ${prompt}. Preserve identity and details not involved in the requested change.`
           : prompt,
