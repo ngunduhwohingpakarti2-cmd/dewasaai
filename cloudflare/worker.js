@@ -1,8 +1,8 @@
 const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
-const IMAGE_WIDTH = 1024;
-const IMAGE_HEIGHT = 768;
+const IMAGE_WIDTH = 768;
+const IMAGE_HEIGHT = 576;
 
 function cors() {
   return {
