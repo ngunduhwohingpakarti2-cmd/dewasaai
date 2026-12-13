@@ -1068,3 +1068,87 @@ videoCopyBtn.addEventListener("click", async () => {
     } finally { splitBtn.disabled = false; }
   });
 })();
+
+
+/* Stage 6: real asynchronous Agnes AI text-to-video. No paid fallback. */
+(() => {
+  const form = document.querySelector("#aiVideoForm");
+  if (!form) return;
+  const prompt = document.querySelector("#aiVideoPrompt");
+  const seconds = document.querySelector("#aiVideoSeconds");
+  const ratio = document.querySelector("#aiVideoRatio");
+  const button = document.querySelector("#aiVideoGenerateBtn");
+  const status = document.querySelector("#aiVideoStatus");
+  const progress = document.querySelector("#aiVideoProgress");
+  const preview = document.querySelector("#aiVideoPreview");
+  const download = document.querySelector("#aiVideoDownload");
+  let busy = false;
+
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  async function request(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message = data.error || data.message || "Permintaan video gagal.";
+      throw new Error(message + (data.code ? " (" + data.code + ")" : ""));
+    }
+    return data;
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy) return;
+    const text = prompt.value.trim();
+    if (text.length < 8) { status.textContent = "Deskripsi video terlalu pendek."; return; }
+    busy = true;
+    button.disabled = true;
+    progress.hidden = false;
+    progress.value = 3;
+    preview.hidden = true;
+    download.hidden = true;
+    status.textContent = "Mengirim permintaan ke Agnes Video 2.5 Flash…";
+    try {
+      const created = await request("/api/video", {
+        method: "POST",
+        body: JSON.stringify({ prompt: text, seconds: seconds.value, aspect_ratio: ratio.value })
+      });
+      const videoId = created.video_id || created.id || created.data?.video_id || created.data?.id;
+      if (!videoId) throw new Error("Agnes tidak mengembalikan ID tugas video.");
+      status.textContent = "Tugas diterima. Video sedang dibuat; halaman ini akan memeriksa hasil secara berkala.";
+      let completed = false;
+      for (let attempt = 0; attempt < 75; attempt++) {
+        await wait(8000);
+        progress.value = Math.min(95, 5 + Math.round((attempt + 1) / 75 * 90));
+        const result = await request("/api/video?video_id=" + encodeURIComponent(videoId));
+        const state = String(result.status || result.data?.status || "").toLowerCase();
+        const videoUrl = result.url || result.data?.url || result.video_url || result.data?.video_url;
+        if (state === "completed" || videoUrl) {
+          if (!videoUrl) throw new Error("Tugas selesai, tetapi URL video tidak tersedia dari penyedia.");
+          preview.src = videoUrl;
+          preview.hidden = false;
+          download.href = videoUrl;
+          download.hidden = false;
+          download.textContent = "⬇ Buka / Unduh Video AI";
+          progress.value = 100;
+          status.textContent = "Video AI selesai dibuat. Jika unduhan tidak dimulai, buka video lalu gunakan menu browser.";
+          completed = true;
+          break;
+        }
+        if (state === "failed" || state === "error") {
+          throw new Error(result.message || result.error || "Pembuatan video gagal di penyedia.");
+        }
+        status.textContent = "Video masih diproses (" + (attempt + 1) + "/75). Status: " + (state || "menunggu") + ".";
+      }
+      if (!completed) status.textContent = "Video belum selesai dalam 10 menit. ID tugas: " + videoId + ". Coba periksa kembali nanti.";
+    } catch (error) {
+      status.textContent = "Gagal membuat video: " + (error.message || "Periksa konfigurasi Agnes dan kuota gratis.");
+    } finally {
+      busy = false;
+      button.disabled = false;
+    }
+  });
+})();
