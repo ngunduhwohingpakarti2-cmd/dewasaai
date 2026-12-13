@@ -54,11 +54,14 @@ export default async function handler(req, res) {
       }
     );
 
-    const data = await response.json().catch(() => ({}));
+    const rawBody = await response.text();
+    let data = {};
+    try { data = JSON.parse(rawBody); } catch (_) {}
 
     if (!response.ok) {
+      const detail = data.error?.message || data.message || rawBody.slice(0, 500);
       return res.status(502).json({
-        error: data.error?.message || "Penyedia AI sedang bermasalah. Periksa konfigurasi dan kuota."
+        error: `Gemini HTTP ${response.status}: ${detail || "Penyedia AI menolak permintaan."}`
       });
     }
 
