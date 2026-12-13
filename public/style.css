@@ -44,3 +44,17 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
   #prompt { flex-basis: 100%; }
   #sendBtn, #imageBtn { flex: 1; }
 }
+
+.character-panel { margin: 14px 18px 0; padding: 14px; border: 1px solid #344258; border-radius: 14px; background: #172337; }
+.character-heading { display: flex; flex-direction: column; gap: 5px; }
+.character-heading small, .character-status { color: #aebbd0; font-size: 12px; line-height: 1.5; }
+.character-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#characterName { min-width: 130px; flex: 1 1 130px; padding: 10px; border: 1px solid #40506a; border-radius: 9px; background: #1b293c; color: white; }
+.upload-character { display: inline-flex; align-items: center; padding: 10px 12px; border-radius: 9px; background: #344258; color: white; font-size: 13px; cursor: pointer; }
+#characterFile { display: none; }
+#saveCharacterBtn { padding: 10px 12px; font-size: 13px; }
+.use-character { display: inline-flex; align-items: center; gap: 7px; color: #d5ddec; font-size: 13px; }
+#useCharacter { accent-color: #8b5cf6; }
+.character-status { margin-top: 8px; }
+.character-preview img { display: block; width: 68px; height: 78px; margin-top: 8px; object-fit: cover; border-radius: 8px; border: 1px solid #53647c; }
+@media (max-width: 650px) { .character-panel { margin: 10px 12px 0; } .character-controls > * { flex: 1 1 100%; } }
