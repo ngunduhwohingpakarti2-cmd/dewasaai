@@ -1,9 +1,15 @@
-const MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const MODEL = "@cf/black-forest-labs/flux-2-dev";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
+const MAX_PROMPT_LENGTH = 4000;
+const IMAGE_WIDTH = 1024;
+const IMAGE_HEIGHT = 768;
+// FLUX.2 [dev] supports more steps for higher detail.
+// 12 steps is a compromise between quality, speed, and the free daily allocation.
+const IMAGE_STEPS = 12;
 
-function cors(origin) {
+function cors() {
   return {
-    "Access-Control-Allow-Origin": origin === ALLOWED_ORIGIN ? ALLOWED_ORIGIN : ALLOWED_ORIGIN,
+    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
@@ -11,59 +17,91 @@ function cors(origin) {
   };
 }
 
-function json(data, status, origin) {
+function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...cors(origin) }
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      ...cors()
+    }
   });
 }
 
 export default {
   async fetch(request, env) {
-    const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: cors(origin) });
+      return new Response(null, { status: 204, headers: cors() });
     }
 
     const url = new URL(request.url);
-    if (request.method === "GET" && url.pathname === "/") {
+
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       return json({
         service: "DewasaAI Image API",
         status: "ready",
         model: MODEL,
-        usage: "POST JSON { \"prompt\": \"describe an image\" }"
-      }, 200, origin);
+        image: { width: IMAGE_WIDTH, height: IMAGE_HEIGHT, steps: IMAGE_STEPS },
+        freeTier: {
+          plan: "Workers Free",
+          dailyNeurons: 10000,
+          note: "Actual image count depends on image dimensions and inference usage."
+        },
+        usage: "POST JSON { prompt: string }"
+      });
     }
 
     if (request.method !== "POST") {
-      return json({ error: "Metode tidak diizinkan." }, 405, origin);
+      return json({ error: "Metode tidak diizinkan." }, 405);
     }
 
     if (!env.AI) {
-      return json({ error: "Workers AI binding AI belum terhubung." }, 503, origin);
+      return json({ error: "Workers AI binding AI belum terhubung." }, 503);
     }
 
     try {
       const body = await request.json();
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-      if (!prompt) return json({ error: "Prompt gambar wajib diisi." }, 400, origin);
-      if (prompt.length > 2048) {
-        return json({ error: "Prompt maksimal 2048 karakter." }, 400, origin);
+
+      if (!prompt) {
+        return json({ error: "Prompt gambar wajib diisi." }, 400);
+      }
+      if (prompt.length > MAX_PROMPT_LENGTH) {
+        return json({ error: `Prompt maksimal ${MAX_PROMPT_LENGTH} karakter.` }, 400);
       }
 
-      const result = await env.AI.run(MODEL, { prompt, steps: 4 });
+      // FLUX.2 [dev] requires multipart form data, including text-only requests.
+      const form = new FormData();
+      form.set("prompt", prompt);
+      form.set("steps", String(IMAGE_STEPS));
+      form.set("width", String(IMAGE_WIDTH));
+      form.set("height", String(IMAGE_HEIGHT));
+
+      const multipartRequest = new Request("https://dewasaai-image.invalid/generate", {
+        method: "POST",
+        body: form
+      });
+      const contentType = multipartRequest.headers.get("content-type");
+      const result = await env.AI.run(MODEL, {
+        multipart: {
+          body: multipartRequest.body,
+          contentType
+        }
+      });
+
       if (!result || !result.image) {
-        return json({ error: "Model tidak mengembalikan gambar." }, 502, origin);
+        return json({ error: "Model tidak mengembalikan gambar." }, 502);
       }
 
       return json({
-        image: `data:image/jpeg;base64,${result.image}`,
-        model: MODEL
-      }, 200, origin);
+        image: `data:image/png;base64,${result.image}`,
+        model: MODEL,
+        width: IMAGE_WIDTH,
+        height: IMAGE_HEIGHT
+      });
     } catch (error) {
       return json({
         error: error && error.message ? error.message : "Gagal membuat gambar."
-      }, 500, origin);
+      }, 500);
     }
   }
 };
