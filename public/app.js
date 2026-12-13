@@ -206,8 +206,10 @@ async function generateWithPuter(prompt, reference) {
   const options = {
     // FLUX Schnell is text-to-image oriented. Use an image-editing model
     // whenever a character/reference image is supplied.
-    model: hasReference ? "replicate:google/nano-banana-2" : "replicate:black-forest-labs/flux-schnell",
-    aspect_ratio: "2:3"
+    model: hasReference ? "gemini-nano-banana-2.1" : "replicate:black-forest-labs/flux-schnell",
+    provider: hasReference ? "gemini" : "replicate",
+    aspect_ratio: "2:3",
+    quality: hasReference ? "2K" : undefined
   };
   if (hasReference) {
     const referenceDataUri = "data:" + (reference.mimeType || "image/jpeg") + ";base64," + reference.base64;
@@ -284,28 +286,37 @@ async function runImageAction(mode) {
       payload.imageBase64 = reference.base64;
       payload.imageMimeType = reference.mimeType || "image/jpeg";
     }
-    const response = await fetch(IMAGE_API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(240000)
-    });
     let blob;
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      const detail = data.error || `Worker merespons kode ${response.status}.`;
-      const quotaExhausted = /4006|used up.*(daily|free)|daily free allocation|neurons/i.test(detail);
-      if (!quotaExhausted) throw new Error(detail);
-      resultBox.textContent = "Kuota Cloudflare habis. Beralih ke Puter…";
-      try {
-        const puterResult = await generateWithPuter(payload.prompt, requestMode === "edit" ? reference : null);
-        blob = puterResult.blob;
-        if (!blob && puterResult.imageUrl) window.__dewasaaiPuterImageUrl = puterResult.imageUrl;
-      } catch (fallbackError) {
-        throw new Error("Cloudflare kehabisan kuota. Cadangan Puter gagal: " + (fallbackError.message || "Periksa akun Puter."));
-      }
+    if (useSavedCharacter) {
+      // Character mode must use a genuine image-to-image model directly.
+      // Do not let the text-first Cloudflare endpoint silently replace the face.
+      resultBox.textContent = "Mengirim foto Karakter Saya ke Nano Banana untuk menjaga identitas…";
+      const puterResult = await generateWithPuter(payload.prompt, reference);
+      blob = puterResult.blob;
+      if (!blob && puterResult.imageUrl) window.__dewasaaiPuterImageUrl = puterResult.imageUrl;
     } else {
-      blob = await response.blob();
+      const response = await fetch(IMAGE_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(240000)
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        const detail = data.error || `Worker merespons kode ${response.status}.`;
+        const quotaExhausted = /4006|used up.*(daily|free)|daily free allocation|neurons/i.test(detail);
+        if (!quotaExhausted) throw new Error(detail);
+        resultBox.textContent = "Kuota Cloudflare habis. Beralih ke Puter…";
+        try {
+          const puterResult = await generateWithPuter(payload.prompt, requestMode === "edit" ? reference : null);
+          blob = puterResult.blob;
+          if (!blob && puterResult.imageUrl) window.__dewasaaiPuterImageUrl = puterResult.imageUrl;
+        } catch (fallbackError) {
+          throw new Error("Cloudflare kehabisan kuota. Cadangan Puter gagal: " + (fallbackError.message || "Periksa akun Puter."));
+        }
+      } else {
+        blob = await response.blob();
+      }
     }
     const puterImageUrl = window.__dewasaaiPuterImageUrl || null;
     window.__dewasaaiPuterImageUrl = null;
