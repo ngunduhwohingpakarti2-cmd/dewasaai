@@ -1192,6 +1192,7 @@ videoCopyBtn.addEventListener("click", async () => {
     status.textContent = "Mengirim permintaan ke Agnes Video 2.5 Flash…";
     try {
       let created;
+      let fallbackUsed = false;
       for (let queueAttempt = 0; queueAttempt < 4; queueAttempt++) {
         try {
           created = await request("/api/video", {
@@ -1204,7 +1205,10 @@ videoCopyBtn.addEventListener("click", async () => {
           const isQueueFull = /queue[_ ]full|video queue is full/i.test(detail);
           if (!isQueueFull || queueAttempt === 3) {
             if (isQueueFull) {
-              throw new Error("Antrean Agnes sedang penuh. Permintaan belum diterima. Tunggu 2–5 menit, lalu tekan Generate lagi. Tidak perlu mengganti API Key.");
+              status.textContent = "Antrean Agnes penuh. Beralih ke cadangan video teks animasi JSON2Video…";
+              created = await request("/api/video-text", { method: "POST", body: JSON.stringify({ prompt: text, seconds: seconds.value, aspect_ratio: ratio.value }) });
+              fallbackUsed = true;
+              break;
             }
             throw submitError;
           }
@@ -1215,27 +1219,27 @@ videoCopyBtn.addEventListener("click", async () => {
       }
       const videoId = created.video_id || created.id || created.data?.video_id || created.data?.id;
       if (!videoId) throw new Error("Agnes tidak mengembalikan ID tugas video.");
-      status.textContent = "Tugas diterima. Video sedang dibuat; halaman ini akan memeriksa hasil secara berkala.";
+      status.textContent = fallbackUsed ? "Cadangan JSON2Video diterima. Sedang merender video teks animasi…" : "Tugas Agnes diterima. Video sedang dibuat; halaman ini akan memeriksa hasil secara berkala.";
       let completed = false;
       for (let attempt = 0; attempt < 75; attempt++) {
         await wait(8000);
         progress.value = Math.min(95, 5 + Math.round((attempt + 1) / 75 * 90));
-        const result = await request("/api/video?video_id=" + encodeURIComponent(videoId));
-        const state = String(result.status || result.data?.status || "").toLowerCase();
-        const videoUrl = result.url || result.data?.url || result.video_url || result.data?.video_url;
-        if (state === "completed" || videoUrl) {
+        const result = await request(fallbackUsed ? "/api/video-text?project=" + encodeURIComponent(videoId) : "/api/video?video_id=" + encodeURIComponent(videoId));
+        const state = String(result.movie?.status || result.status || result.data?.status || "").toLowerCase();
+        const videoUrl = result.movie?.url || result.url || result.data?.url || result.video_url || result.data?.video_url;
+        if ((fallbackUsed ? state === "done" : state === "completed") || videoUrl) {
           if (!videoUrl) throw new Error("Tugas selesai, tetapi URL video tidak tersedia dari penyedia.");
           preview.src = videoUrl;
           preview.hidden = false;
           download.href = videoUrl;
           download.hidden = false;
-          download.textContent = "⬇ Buka / Unduh Video AI";
+          download.textContent = fallbackUsed ? "⬇ Buka / Unduh Video Teks" : "⬇ Buka / Unduh Video AI";
           progress.value = 100;
-          status.textContent = "Video AI selesai dibuat. Jika unduhan tidak dimulai, buka video lalu gunakan menu browser.";
+          status.textContent = fallbackUsed ? "Video teks animasi selesai. Ini bukan adegan sinematik AI." : "Video AI selesai dibuat. Jika unduhan tidak dimulai, buka video lalu gunakan menu browser.";
           completed = true;
           break;
         }
-        if (state === "failed" || state === "error") {
+        if (state === "failed" || state === "error" || state === "timeout") {
           throw new Error(result.message || result.error || "Pembuatan video gagal di penyedia.");
         }
         status.textContent = "Video masih diproses (" + (attempt + 1) + "/75). Status: " + (state || "menunggu") + ".";
