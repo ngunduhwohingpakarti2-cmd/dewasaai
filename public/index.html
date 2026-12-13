@@ -112,6 +112,28 @@
         <button id="videoCopyBtn" class="creator-copy" type="button" hidden>Salin Naskah Video</button>
       </section>
 
+
+      <section class="product-studio" aria-label="Pembuat Produk Digital dan Affiliate">
+        <div class="studio-title"><div><b>✦ Pembuat Produk Digital & Affiliate</b><small>Ubah keahlian atau produk menjadi konsep, materi jualan, dan konten promosi.</small></div><span class="studio-tag">TAHAP 3</span></div>
+        <form id="productForm" class="creator-form">
+          <label class="studio-field">Jenis penawaran<select id="productType"><option value="ebook atau panduan digital">Ebook / panduan digital</option><option value="template atau worksheet">Template / worksheet</option><option value="checklist atau planner">Checklist / planner</option><option value="mini-course atau materi belajar">Mini-course</option><option value="paket jasa kreatif">Paket jasa kreatif</option><option value="promosi produk affiliate pihak ketiga">Produk affiliate</option></select></label>
+          <label class="studio-field">Ide, keahlian, atau nama produk<textarea id="productIdea" rows="2" maxlength="1200" placeholder="Contoh: panduan menanam sayuran di lahan sempit..." required></textarea></label>
+          <div class="studio-grid">
+            <label class="studio-field">Masalah yang dibantu<input id="productProblem" maxlength="300" placeholder="Contoh: pemula bingung memulai"></label>
+            <label class="studio-field">Target pembeli<input id="productAudience" maxlength="180" placeholder="Contoh: pemula dan keluarga"></label>
+          </div>
+          <div class="studio-grid">
+            <label class="studio-field">Kisaran harga (opsional)<input id="productPrice" maxlength="100" placeholder="Contoh: Rp25.000–Rp50.000"></label>
+            <label class="studio-field">Tautan produk/affiliate (opsional)<input id="productLink" type="url" maxlength="1000" placeholder="https://..."></label>
+          </div>
+          <label class="studio-field">Fakta atau detail yang sudah terverifikasi<textarea id="productFacts" rows="2" maxlength="1000" placeholder="Isi spesifikasi, pengalaman nyata, isi produk, komisi resmi, atau biarkan kosong."></textarea></label>
+          <button id="productGenerateBtn" type="submit">Buat Paket Produk & Penjualan</button>
+        </form>
+        <div id="productStatus" class="creator-status" aria-live="polite">AI menyiapkan draf. Lengkapi detail yang ditandai dan verifikasi sebelum ditawarkan.</div>
+        <div id="productOutput" class="creator-output" hidden></div>
+        <button id="productCopyBtn" class="creator-copy" type="button" hidden>Salin Paket Produk</button>
+      </section>
+
       <section id="messages" class="messages">
         <div class="welcome">
           <div class="welcome-icon">✦</div>
@@ -135,6 +157,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-video-studio2" defer></script>
+  <script src="/app.js?v=20261213-product-studio3" defer></script>
 </body>
 </html>
