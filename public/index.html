@@ -9,100 +9,63 @@
   <link rel="stylesheet" href="/style.css">
   <title>DewasaAI - Asisten AI</title>
 </head>
-
 <body>
-
   <div id="ageGate" class="gate">
     <div class="gate-card">
       <div class="logo-mark">D</div>
       <p class="eyebrow">DEWASAAI · 18+</p>
       <h1>Ruang untuk berpikir lebih luas.</h1>
-      <p>
-        Aplikasi ini ditujukan khusus untuk orang berusia
-        18 tahun ke atas. Gunakan secara matang dan bertanggung jawab.
-      </p>
-
+      <p>Aplikasi ini ditujukan khusus untuk orang berusia 18 tahun ke atas. Gunakan secara matang dan bertanggung jawab.</p>
       <label class="check">
         <input id="ageCheck" type="checkbox">
         Saya berusia 18 tahun atau lebih.
       </label>
-
       <button id="enterBtn" disabled>Masuk ke DewasaAI</button>
-
-      <small>
-        Konfirmasi ini hanya penyaringan awal usia.
-      </small>
+      <small>Konfirmasi ini hanya penyaringan awal usia.</small>
     </div>
   </div>
 
   <div class="app">
-
     <aside class="sidebar">
       <div class="brand">
         <div class="logo-mark">D</div>
-        <div>
-          <b>DewasaAI</b>
-          <small>Asisten AI dewasa</small>
-        </div>
+        <div><b>DewasaAI</b><small>Asisten AI dewasa</small></div>
       </div>
-
-      <button id="newChat" class="new-chat">
-        ＋ Percakapan baru
-      </button>
-
+      <button id="newChat" class="new-chat">＋ Percakapan baru</button>
       <div class="side-note">
         <span class="dot"></span>
         <span id="sideStatus">Memeriksa koneksi AI…</span>
       </div>
-
       <div class="side-bottom">
-        <small>Versi MVP 1.1 · 18+</small>
+        <small>Versi MVP 1.2 · 18+</small>
         <small>Jangan masukkan kata sandi atau data rahasia.</small>
       </div>
     </aside>
 
     <main>
       <header>
-        <div>
-          <b>DewasaAI</b>
-          <div id="status">Memeriksa koneksi AI…</div>
-        </div>
+        <div><b>DewasaAI</b><div id="status">Memeriksa koneksi AI…</div></div>
       </header>
-
       <section id="messages" class="messages">
         <div class="welcome">
           <div class="welcome-icon">✦</div>
           <h1>Ada yang ingin kamu bahas?</h1>
           <p>Mulai percakapan dengan DewasaAI.</p>
-
           <div class="suggestions">
-            <button type="button" data-prompt="Halo DewasaAI, perkenalkan dirimu.">
-              Halo DewasaAI
-            </button>
-            <button type="button" data-prompt="Bantu saya mendapatkan ide baru.">
-              Cari ide baru
-            </button>
+            <button type="button" data-prompt="Halo DewasaAI, perkenalkan dirimu.">Halo DewasaAI</button>
+            <button type="button" data-prompt="Bantu saya mendapatkan ide baru.">Cari ide baru</button>
           </div>
         </div>
       </section>
 
       <form id="chatForm">
-        <textarea
-          id="prompt"
-          placeholder="Tulis pesan untuk DewasaAI..."
-          rows="1"
-          required
-        ></textarea>
-
-        <button id="sendBtn" type="submit">
-          Kirim
-        </button>
+        <textarea id="prompt" placeholder="Tulis pesan atau deskripsi gambar..." rows="1" required></textarea>
+        <button id="sendBtn" type="submit">Kirim</button>
+        <button id="imageBtn" type="button" class="image-button">✦ Buat Gambar</button>
       </form>
     </main>
-
   </div>
 
-  <script src="/app.js?v=20261213-3" defer></script>
-
+  <script src="/app.js?v=20261213-image1" defer></script>
 </body>
 </html>
