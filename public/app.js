@@ -1,4 +1,3 @@
-
 const gate = document.querySelector("#ageGate");
 const ageCheck = document.querySelector("#ageCheck");
 const enterBtn = document.querySelector("#enterBtn");
@@ -8,9 +7,13 @@ const form = document.querySelector("#chatForm");
 const input = document.querySelector("#prompt");
 const messages = document.querySelector("#messages");
 const sendBtn = document.querySelector("#sendBtn");
+const imageBtn = document.querySelector("#imageBtn");
+
+const IMAGE_API = "https://dewasaai-image.ngunduhwohingpakarti2.workers.dev";
 
 let history = [];
 let sending = false;
+let generatingImage = false;
 
 if (sessionStorage.getItem("dewasaai-adult") === "yes") {
   gate.style.display = "none";
@@ -64,9 +67,9 @@ async function refreshStatus() {
   }
 }
 
-function updateSendButton() {
-  // Tombol tetap bisa ditekan; validasi pesan kosong dilakukan di fungsi send().
+function updateButtons() {
   sendBtn.disabled = sending;
+  imageBtn.disabled = generatingImage;
 }
 
 async function send(text) {
@@ -74,7 +77,7 @@ async function send(text) {
   if (!message || sending) return;
 
   sending = true;
-  updateSendButton();
+  updateButtons();
 
   let waiting = null;
   try {
@@ -83,8 +86,6 @@ async function send(text) {
 
     input.value = "";
     input.style.height = "auto";
-    updateSendButton();
-
     waiting = bubble("assistant", "Sedang menghubungi AI…");
 
     const response = await fetch("/api/chat", {
@@ -112,8 +113,53 @@ async function send(text) {
 
   } finally {
     sending = false;
-    updateSendButton();
+    updateButtons();
     input.focus();
+    messages.scrollTop = messages.scrollHeight;
+  }
+}
+
+async function generateImage(text) {
+  const prompt = String(text || "").trim();
+  if (!prompt || generatingImage) {
+    if (!prompt) bubble("assistant", "Tulis deskripsi gambar terlebih dahulu.");
+    return;
+  }
+
+  generatingImage = true;
+  updateButtons();
+  input.value = "";
+  input.style.height = "auto";
+  bubble("user", "Buat gambar: " + prompt);
+  const resultBox = bubble("assistant", "Sedang membuat gambar. Mohon tunggu…");
+
+  try {
+    const response = await fetch(IMAGE_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+      signal: AbortSignal.timeout(120000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Worker merespons kode ${response.status}.`);
+    if (!data.image) throw new Error("Worker tidak mengirimkan gambar.");
+
+    resultBox.textContent = "";
+    const img = document.createElement("img");
+    img.src = data.image;
+    img.alt = "Gambar hasil generasi DewasaAI";
+    img.loading = "lazy";
+    img.style.display = "block";
+    img.style.width = "100%";
+    img.style.maxWidth = "640px";
+    img.style.height = "auto";
+    img.style.borderRadius = "12px";
+    resultBox.append(img);
+  } catch (error) {
+    resultBox.textContent = "Gagal membuat gambar: " + (error.message || "Periksa Worker Cloudflare.");
+  } finally {
+    generatingImage = false;
+    updateButtons();
     messages.scrollTop = messages.scrollHeight;
   }
 }
@@ -123,13 +169,14 @@ form.addEventListener("submit", (event) => {
   send(input.value);
 });
 
+imageBtn.addEventListener("click", () => generateImage(input.value));
+
 input.addEventListener("input", () => {
   input.style.height = "auto";
   input.style.height = Math.min(input.scrollHeight, 180) + "px";
-  updateSendButton();
 });
 
-updateSendButton();
+updateButtons();
 
 document.querySelectorAll("[data-prompt]").forEach((button) => {
   button.addEventListener("click", () => send(button.dataset.prompt));
