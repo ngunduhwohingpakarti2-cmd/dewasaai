@@ -134,6 +134,25 @@
         <button id="productCopyBtn" class="creator-copy" type="button" hidden>Salin Paket Produk</button>
       </section>
 
+
+      <section class="production-studio" aria-label="Studio Produksi Video">
+        <div class="studio-title"><div><b>✦ Studio Produksi Video</b><small>Susun visual adegan, masukkan narasi, lalu render video di perangkat ini.</small></div><span class="studio-tag">TAHAP 4</span></div>
+        <div class="production-note">Tidak memakai kuota Cloudflare atau Puter. Siapkan gambar untuk tiap adegan dan file narasi audio (opsional). File diproses di browser perangkat ini.</div>
+        <div class="production-toolbar">
+          <button id="addSceneBtn" type="button">＋ Tambah Adegan</button>
+          <label class="studio-field production-audio">Narasi / audio (opsional)<input id="productionAudio" type="file" accept="audio/*"></label>
+          <label class="studio-field production-ratio">Format<select id="productionRatio"><option value="vertical">Vertikal 9:16</option><option value="square">Kotak 1:1</option><option value="landscape">Lanskap 16:9</option></select></label>
+        </div>
+        <div id="productionScenes" class="production-scenes"></div>
+        <div class="production-actions">
+          <button id="renderVideoBtn" type="button">▶ Render Video</button>
+          <span id="productionStatus" class="creator-status" aria-live="polite">Tambahkan minimal satu gambar adegan. Durasi total dihitung dari tiap adegan.</span>
+        </div>
+        <progress id="productionProgress" max="100" value="0" hidden></progress>
+        <video id="productionPreview" controls playsinline hidden></video>
+        <a id="productionDownload" class="production-download" hidden>Unduh Video</a>
+      </section>
+
       <section id="messages" class="messages">
         <div class="welcome">
           <div class="welcome-icon">✦</div>
@@ -157,6 +176,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-product-studio3" defer></script>
+  <script src="/app.js?v=20261213-production-studio4" defer></script>
 </body>
 </html>
