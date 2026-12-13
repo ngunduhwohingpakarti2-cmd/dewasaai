@@ -598,3 +598,74 @@ videoCopyBtn.addEventListener("click", async () => {
     videoStatus.textContent = "Clipboard tidak tersedia. Pilih dan salin teks hasil secara manual.";
   }
 });
+
+
+/* Stage 3: digital product and affiliate offer builder. */
+(() => {
+  const form = document.querySelector("#productForm");
+  if (!form) return;
+  const status = document.querySelector("#productStatus");
+  const output = document.querySelector("#productOutput");
+  const copy = document.querySelector("#productCopyBtn");
+  const generate = document.querySelector("#productGenerateBtn");
+  let latest = "";
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const idea = document.querySelector("#productIdea").value.trim();
+    if (!idea) return;
+    const type = document.querySelector("#productType").value;
+    const problem = document.querySelector("#productProblem").value.trim() || "belum ditentukan";
+    const audience = document.querySelector("#productAudience").value.trim() || "belum ditentukan";
+    const price = document.querySelector("#productPrice").value.trim() || "belum ditentukan";
+    const link = document.querySelector("#productLink").value.trim() || "belum diberikan";
+    const facts = document.querySelector("#productFacts").value.trim() || "belum diberikan";
+    const prompt = [
+      "Kamu adalah konsultan pengembangan produk digital dan pemasaran etis. Susun paket kerja yang konkret dalam bahasa Indonesia berdasarkan data berikut.",
+      "JENIS PENAWARAN: " + type,
+      "IDE/NAMA: " + idea,
+      "MASALAH PELANGGAN: " + problem,
+      "AUDIENS: " + audience,
+      "KISARAN HARGA: " + price,
+      "TAUTAN: " + link,
+      "FAKTA TERSEDIA: " + facts,
+      "Buat bagian: 1) ringkasan konsep dan nilai nyata bagi pembeli; 2) profil pembeli dan kebutuhan; 3) struktur/daftar isi atau ruang lingkup deliverable yang rinci; 4) langkah produksi dan daftar aset yang perlu dibuat; 5) tiga opsi nama dan tagline; 6) deskripsi produk; 7) draf halaman penjualan dengan headline, masalah, solusi, isi, manfaat yang masuk akal, harga sebagai placeholder bila belum pasti, FAQ, dan CTA; 8) tiga caption promosi berbeda untuk TikTok, Instagram, Facebook, dan YouTube; 9) ide lead magnet yang relevan; 10) rencana peluncuran organik 7 hari; 11) checklist sebelum jualan.",
+      "Jika jenisnya affiliate: jangan menyatakan bahwa pengguna adalah pemilik/penjual produk. Gunakan tautan persis yang diberikan saja, jangan membuat atau mengubah URL. Jangan mengarang komisi, diskon, stok, spesifikasi, manfaat, hasil, atau pengalaman penggunaan. Tandai hal yang harus diperiksa pada laman resmi. Sertakan disclosure yang jelas seperti 'Saya dapat menerima komisi jika Anda membeli melalui tautan ini' hanya sebagai contoh untuk disesuaikan dengan program dan aturan platform.",
+      "Jika detail belum tersedia, sisipkan placeholder [LENGKAPI ...] dan daftar pertanyaan yang perlu dijawab. Jangan mengarang testimoni, sertifikasi, jaminan, kelangkaan, pendapatan, atau klaim hasil. Jangan menjanjikan kesuksesan finansial. Hindari spam, manipulasi, dan klaim menyesatkan. Bedakan fakta, asumsi, dan saran. Hasil adalah draf konten, bukan toko, sistem pembayaran, atau integrasi affiliate aktif."
+    ].join("\n\n");
+    generate.disabled = true;
+    copy.hidden = true;
+    output.hidden = false;
+    output.textContent = "Sedang menyusun konsep produk dan materi penjualan…";
+    status.textContent = "Menghubungi AI DewasaAI…";
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", content: prompt }] }),
+        signal: AbortSignal.timeout(90000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.reply) throw new Error(data.error || "AI tidak mengembalikan paket produk.");
+      latest = data.reply;
+      output.textContent = latest;
+      copy.hidden = false;
+      status.textContent = "Draf siap. Lengkapi placeholder, cek fakta dan hak penggunaan, lalu uji penawaran sebelum dipasarkan.";
+    } catch (error) {
+      output.textContent = "Gagal membuat paket: " + (error.message || "Periksa koneksi AI.");
+      status.textContent = "Pembuatan paket gagal.";
+    } finally {
+      generate.disabled = false;
+    }
+  });
+
+  copy.addEventListener("click", async () => {
+    if (!latest) return;
+    try {
+      await navigator.clipboard.writeText(latest);
+      status.textContent = "Paket produk disalin.";
+    } catch {
+      status.textContent = "Clipboard tidak tersedia. Pilih dan salin teks hasil secara manual.";
+    }
+  });
+})();
