@@ -20,7 +20,7 @@
         <input id="ageCheck" type="checkbox" onchange="document.getElementById('enterBtn').disabled = !this.checked">
         Saya berusia 18 tahun atau lebih.
       </label>
-      <button id="enterBtn" type="button" onclick="var c=document.getElementById('ageCheck');if(c&&c.checked){try{sessionStorage.setItem('dewasaai-adult','yes')}catch(e){}document.getElementById('ageGate').style.display='none';document.querySelector('.app').style.display='flex'}else{alert('Centang konfirmasi usia 18+ terlebih dahulu.')}">Masuk ke DewasaAI</button>
+      <button id="enterBtn" type="button">Masuk ke DewasaAI</button>
       <small>Konfirmasi ini hanya penyaringan awal usia.</small>
     </div>
   </div>
@@ -212,6 +212,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-photo-picker-fix1" defer></script>
+  <script src="/app.js?v=20261213-session-gate-fix1" defer></script>
 </body>
 </html>
