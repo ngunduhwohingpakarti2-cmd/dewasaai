@@ -983,7 +983,7 @@ videoCopyBtn.addEventListener("click", async () => {
       recorder.start(250);
       if (audioSource && audioContext) {
         await audioContext.resume();
-        audioSource.start(0, 0, Math.min(audioBuffer.duration, totalSeconds));
+        audioSource.start(0); // render loop determines the matching narration/video end time
       }
 
       // When narration is present, distribute scene durations by narration length
