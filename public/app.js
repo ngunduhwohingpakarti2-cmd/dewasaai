@@ -10,6 +10,7 @@ const messages = document.querySelector("#messages");
 const sendBtn = document.querySelector("#sendBtn");
 
 let history = [];
+let sending = false;
 
 // Tampilan awal
 if (sessionStorage.getItem("dewasaai-adult") === "yes") {
@@ -78,20 +79,28 @@ async function refreshStatus() {
   }
 }
 
+// Status tombol Kirim
+function updateSendButton() {
+  sendBtn.disabled = !input.value.trim() || sending;
+}
+
 // Mengirim pesan ke AI
 async function send(text) {
-  if (!text.trim() || sendBtn.disabled) return;
+  const message = text.trim();
+  if (!message || sending) return;
+
+  sending = true;
+  updateSendButton();
 
   history.push({
     role: "user",
-    content: text.trim()
+    content: message
   });
 
-  bubble("user", text.trim());
+  bubble("user", message);
 
   input.value = "";
   input.style.height = "auto";
-  sendBtn.disabled = true;
 
   const waiting = bubble(
     "assistant",
@@ -127,7 +136,8 @@ async function send(text) {
       "Belum dapat menjawab: " + error.message;
 
   } finally {
-    sendBtn.disabled = false;
+    sending = false;
+    updateSendButton();
     input.focus();
     messages.scrollTop = messages.scrollHeight;
   }
@@ -139,12 +149,16 @@ form.addEventListener("submit", (event) => {
   send(input.value);
 });
 
-// Ukuran kotak pesan
+// Ukuran kotak pesan dan status tombol
 input.addEventListener("input", () => {
   input.style.height = "auto";
   input.style.height =
     Math.min(input.scrollHeight, 180) + "px";
+  updateSendButton();
 });
+
+// Pastikan tombol sesuai dengan isi kotak saat halaman dibuka
+updateSendButton();
 
 // Tombol saran percakapan
 document.querySelectorAll("[data-prompt]").forEach((button) => {
