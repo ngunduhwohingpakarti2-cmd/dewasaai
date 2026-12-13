@@ -1,8 +1,8 @@
 const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
-const IMAGE_WIDTH = 512;
-const IMAGE_HEIGHT = 384;
+const SIZES = { portrait: { width: 384, height: 512 }, square: { width: 512, height: 512 }, landscape: { width: 512, height: 384 } };
+const MAX_IMAGE_BASE64_LENGTH = 8000000;
 
 function cors() {
   return {
@@ -37,14 +37,15 @@ export default {
         service: "DewasaAI Image API",
         status: "ready",
         model: MODEL,
-        image: { width: IMAGE_WIDTH, height: IMAGE_HEIGHT, steps: 4 },
+        defaultImage: { width: 384, height: 512, orientation: "portrait", steps: 4 },
+        supportedModes: ["generate", "edit"],
         freeTier: {
           plan: "Workers Free",
           dailyNeurons: 10000,
           estimatedImagesPerDay: 50,
           note: "Estimate based on 1024x768 output; actual usage may vary."
         },
-        usage: "POST JSON { prompt: string }"
+        usage: "POST JSON { prompt, mode?, imageBase64?, aspectRatio? }"
       });
     }
 
@@ -59,6 +60,9 @@ export default {
     try {
       const body = await request.json();
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      const mode = body.mode === "edit" ? "edit" : "generate";
+      const ratio = ["portrait", "square", "landscape"].includes(body.aspectRatio) ? body.aspectRatio : "portrait";
+      const { width, height } = SIZES[ratio];
 
       if (!prompt) {
         return json({ error: "Prompt gambar wajib diisi." }, 400);
@@ -70,8 +74,18 @@ export default {
       // FLUX.2 Klein 4B requires multipart form data and uses a fixed 4-step process.
       const form = new FormData();
       form.set("prompt", prompt);
-      form.set("width", String(IMAGE_WIDTH));
-      form.set("height", String(IMAGE_HEIGHT));
+      form.set("width", String(width));
+      form.set("height", String(height));
+
+      if (mode === "edit") {
+        if (typeof body.imageBase64 !== "string" || !body.imageBase64) return json({ error: "Foto referensi untuk diedit belum tersedia." }, 400);
+        if (body.imageBase64.length > MAX_IMAGE_BASE64_LENGTH) return json({ error: "Foto terlalu besar untuk diedit." }, 413);
+        const clean = body.imageBase64.includes(",") ? body.imageBase64.slice(body.imageBase64.indexOf(",") + 1) : body.imageBase64;
+        const raw = atob(clean);
+        const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+        const mime = ["image/png", "image/jpeg", "image/webp"].includes(body.imageMimeType) ? body.imageMimeType : "image/jpeg";
+        form.set("input_image_0", new Blob([bytes], { type: mime }), "reference-image");
+      }
 
       const formResponse = new Response(form);
       const result = await env.AI.run(MODEL, {
