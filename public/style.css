@@ -65,3 +65,28 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 #puterStatus { color:#aebbd0; font-size:12px; }
 
 .pose-button { background:#6d5bd0; white-space:nowrap; }
+
+
+.creator-studio { margin: 14px 18px 0; padding: 15px; border: 1px solid #344258; border-radius: 14px; background: #172337; }
+.studio-title { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+.studio-title small, .income-tracker small { display:block; color:#aebbd0; font-size:12px; line-height:1.5; margin-top:5px; }
+.studio-tag { color:#c4b5fd; border:1px solid #6d5bd0; border-radius:20px; padding:4px 8px; font-size:10px; }
+.creator-form { display:grid; gap:10px; margin-top:13px; }
+.studio-field { display:grid; gap:6px; color:#d5ddec; font-size:12px; }
+.studio-field input, .studio-field textarea, .studio-field select, .income-form input, .income-form select { width:100%; min-width:0; padding:10px; border:1px solid #40506a; border-radius:9px; background:#1b293c; color:white; font:inherit; }
+.studio-field textarea { resize:vertical; }
+.studio-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.platform-options { display:flex; flex-wrap:wrap; gap:10px 16px; border:1px solid #40506a; border-radius:9px; padding:10px; color:#d5ddec; font-size:12px; }
+.platform-options legend { color:#aebbd0; padding:0 5px; }
+.platform-options input { accent-color:#8b5cf6; }
+#creatorGenerateBtn { justify-self:start; }
+.creator-status { color:#aebbd0; font-size:12px; line-height:1.5; margin-top:10px; }
+.creator-output { white-space:pre-wrap; overflow-wrap:anywhere; max-height:520px; overflow:auto; margin-top:10px; padding:12px; border-radius:10px; background:#101827; color:#edf2fa; font-size:13px; line-height:1.6; }
+.creator-copy { margin-top:9px; background:#087f8c; }
+.income-tracker { border-top:1px solid #344258; margin-top:15px; padding-top:13px; }
+.income-tracker > b { display:block; }
+.income-form { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; margin-top:10px; }
+.income-form button { padding:9px 12px; font-size:12px; }
+.income-summary { margin-top:10px; color:#c4b5fd; font-size:13px; font-weight:bold; }
+.income-entries { margin:7px 0 0; padding-left:18px; color:#aebbd0; font-size:11px; line-height:1.7; }
+@media(max-width:650px) { .creator-studio { margin:10px 12px 0; } .studio-grid { grid-template-columns:1fr; } .income-form { grid-template-columns:1fr 1fr; } .income-form button { grid-column:1/-1; } }
