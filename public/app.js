@@ -1041,7 +1041,34 @@ videoCopyBtn.addEventListener("click", async () => {
   }
   window.addEventListener("dewasaai:add-production-scene", event => {
     const seed = event.detail || {};
-    makeScene({ draftId: seed.draftId, caption: seed.caption || seed.narration || "", narration: seed.narration || seed.caption || "", seconds: seed.seconds || 4 });
+    const draftId = seed.draftId || null;
+    // Reuse an existing matching scene if this draft is sent again; otherwise create it.
+    const existing = draftId && scenes.find(item => item.draftId === draftId);
+    if (existing) {
+      if (seed.caption !== undefined || seed.narration !== undefined) {
+        existing.caption = String(seed.narration || seed.caption || "");
+        existing.narration = String(seed.narration || seed.caption || "");
+        const card = [...scenesRoot.querySelectorAll(".production-scene")]
+          .find(node => Number(node.dataset.sceneId) === existing.id);
+        const field = card?.querySelector("textarea");
+        if (field) field.value = existing.caption;
+      }
+      if (seed.seconds !== undefined) {
+        existing.seconds = Math.max(1, Math.min(30, Number(seed.seconds) || 4));
+        const card = [...scenesRoot.querySelectorAll(".production-scene")]
+          .find(node => Number(node.dataset.sceneId) === existing.id);
+        const field = card?.querySelector('input[type="number"]');
+        if (field) field.value = String(existing.seconds);
+      }
+      return;
+    }
+    makeScene({
+      draftId,
+      caption: seed.narration || seed.caption || "",
+      narration: seed.narration || seed.caption || "",
+      seconds: seed.seconds || 4
+    });
+    status.textContent = "Naskah dan durasi adegan otomatis masuk dari Tahap 5. Pilih gambar untuk tiap adegan.";
   });
   window.addEventListener("dewasaai:update-production-scene", event => syncProductionScene(event.detail || {}));
   generateAudioBtn?.addEventListener("click", async () => {
@@ -1077,9 +1104,8 @@ videoCopyBtn.addEventListener("click", async () => {
   });
   addBtn.addEventListener("click", makeScene);
   renderBtn.addEventListener("click", render);
-  makeScene();
-  makeScene();
-  makeScene();
+  // Start with an empty timeline. Scenes arrive automatically from Stage 5,
+  // or can be added manually with the button above.
 })();
 
 
