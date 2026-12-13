@@ -550,6 +550,17 @@ const videoCopyBtn = document.querySelector("#videoCopyBtn");
 const videoGenerateBtn = document.querySelector("#videoGenerateBtn");
 let latestVideoPackage = "";
 
+function sendVideoPackageToSceneStudio(script) {
+  const sceneScript = document.querySelector("#sceneScript");
+  const splitScriptBtn = document.querySelector("#splitScriptBtn");
+  const sceneStudio = document.querySelector(".ai-scene-studio");
+  if (!sceneScript || !splitScriptBtn || !script) return;
+  sceneScript.value = String(script).slice(0, 8000);
+  sceneScript.dispatchEvent(new Event("input", { bubbles: true }));
+  if (sceneStudio) sceneStudio.scrollIntoView({ behavior: "smooth", block: "start" });
+  splitScriptBtn.click();
+}
+
 function buildLocalVideoPackage(topic, format, duration, style, audience, platform) {
   const clean = value => String(value || "").trim();
   const subject = clean(topic);
@@ -651,7 +662,8 @@ videoForm.addEventListener("submit", async event => {
     latestVideoPackage = data.reply;
     videoOutput.textContent = latestVideoPackage;
     videoCopyBtn.hidden = false;
-    videoStatus.textContent = "Naskah siap. Tinjau akurasi, izin aset, dan disclosure sebelum merekam atau menerbitkan.";
+    videoStatus.textContent = "Naskah siap. Mengirim otomatis ke AI Pembuat Adegan dan Studio Produksi…";
+    sendVideoPackageToSceneStudio(latestVideoPackage);
   } catch (error) {
     const localDraft = buildLocalVideoPackage(
       topic,
@@ -664,7 +676,8 @@ videoForm.addEventListener("submit", async event => {
     latestVideoPackage = localDraft;
     videoOutput.textContent = localDraft;
     videoCopyBtn.hidden = false;
-    videoStatus.textContent = "Gemini sedang sibuk/gagal dihubungi. Naskah cadangan lokal berhasil dibuat tanpa API atau biaya tambahan; periksa dan lengkapi fakta sebelum digunakan.";
+    videoStatus.textContent = "Naskah cadangan lokal siap. Mengirim otomatis ke AI Pembuat Adegan dan Studio Produksi…";
+    sendVideoPackageToSceneStudio(latestVideoPackage);
   } finally {
     videoGenerateBtn.disabled = false;
   }
