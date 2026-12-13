@@ -1,4 +1,5 @@
-const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+const GENERATE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+const EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
 const SIZES = { portrait: { width: 384, height: 512 }, square: { width: 512, height: 512 }, landscape: { width: 512, height: 384 } };
@@ -36,7 +37,8 @@ export default {
       return json({
         service: "DewasaAI Image API",
         status: "ready",
-        model: MODEL,
+        model: GENERATE_MODEL,
+        models: { generate: GENERATE_MODEL, edit: EDIT_MODEL },
         defaultImage: { width: 384, height: 512, orientation: "portrait", steps: 4 },
         supportedModes: ["generate", "edit"],
         freeTier: {
@@ -88,7 +90,8 @@ export default {
       }
 
       const formResponse = new Response(form);
-      const result = await env.AI.run(MODEL, {
+      const model = mode === "edit" ? EDIT_MODEL : GENERATE_MODEL;
+      const result = await env.AI.run(model, {
         multipart: {
           body: formResponse.body,
           contentType: formResponse.headers.get("content-type")
