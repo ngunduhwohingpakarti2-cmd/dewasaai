@@ -124,9 +124,7 @@ async function refreshStatus() {
     const response = await fetch("/api/status");
     const data = await response.json();
     status.textContent = data.configured ? "AI terhubung" : "AI belum diatur";
-    side.textContent = data.configured
-      ? `Model aktif: ${data.model}`
-      : "Menunggu konfigurasi mesin AI";
+    side.textContent = (data.configured ? `Teks: ${data.model}` : "Teks AI belum diatur") + " · " + (data.imageConfigured ? "Gambar: fal siap" : "Gambar: FAL_KEY belum diatur di Vercel");
   } catch {
     status.textContent = "Server tidak terhubung";
     side.textContent = "Server tidak terhubung";
