@@ -1010,16 +1010,26 @@ videoCopyBtn.addEventListener("click", async () => {
     }
   }
 
-  window.addEventListener("dewasaai:add-production-scene", event => {
-    const seed = event.detail || {};
-    const scene = makeScene({ caption: seed.caption || "", seconds: seed.seconds || 4 });
+  function syncProductionScene(seed) {
+    const scene = scenes.find(item => seed.draftId && item.draftId === seed.draftId);
+    if (!scene) return;
+    if (seed.caption !== undefined) scene.caption = String(seed.caption || "");
+    if (seed.narration !== undefined) scene.narration = String(seed.narration || "");
+    if (seed.seconds !== undefined) scene.seconds = Math.max(1, Math.min(30, Number(seed.seconds) || 4));
     if (seed.imageBlob) {
+      if (scene.image) URL.revokeObjectURL(scene.image.src);
+      scene.file = seed.imageBlob;
       const image = new Image();
-      image.onload = () => { scene.image = image; scene.file = seed.imageBlob; status.textContent = "Gambar untuk adegan " + scene.id + " sudah masuk ke timeline."; };
-      image.onerror = () => { status.textContent = "Gambar gagal dimuat ke timeline."; };
+      image.onload = () => { scene.image = image; status.textContent = "Gambar adegan AI " + scene.id + " otomatis masuk ke Studio Produksi."; };
+      image.onerror = () => { status.textContent = "Gambar adegan AI gagal dimuat."; };
       image.src = URL.createObjectURL(seed.imageBlob);
     }
+  }
+  window.addEventListener("dewasaai:add-production-scene", event => {
+    const seed = event.detail || {};
+    makeScene({ draftId: seed.draftId, caption: seed.caption || seed.narration || "", narration: seed.narration || seed.caption || "", seconds: seed.seconds || 4 });
   });
+  window.addEventListener("dewasaai:update-production-scene", event => syncProductionScene(event.detail || {}));
   generateAudioBtn?.addEventListener("click", async () => {
     const narration = scenes.filter(scene => scene.image && scene.image.complete && scene.image.naturalWidth > 0).map((scene, index) => {
       const line = String(scene.caption || "").trim();
@@ -1135,10 +1145,11 @@ videoCopyBtn.addEventListener("click", async () => {
       send.textContent = "↓ Kirim ke Timeline";
       send.disabled = !scene.imageBlob;
       send.addEventListener("click", () => {
-        window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: {
-          imageBlob: scene.imageBlob, caption: scene.caption || scene.narration, seconds: scene.seconds
+        window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", { detail: {
+          draftId: scene.draftId, imageBlob: scene.imageBlob,
+          caption: scene.narration || scene.caption, narration: scene.narration, seconds: scene.seconds
         }}));
-        status.textContent = "Adegan " + (index + 1) + " dikirim ke timeline. Ulangi untuk adegan lain; file audio narasi dapat ditambahkan secara opsional di Studio Produksi.";
+        status.textContent = "Adegan " + (index + 1) + " dan gambarnya sudah tersinkron ke Studio Produksi.";
       });
       actions.append(listen, send);
       card.append(title, narrationLabel, promptLabel, uploadLabel, actions, image);
@@ -1169,7 +1180,8 @@ videoCopyBtn.addEventListener("click", async () => {
       const parsed = JSON.parse(cleaned);
       if (!Array.isArray(parsed.scenes) || !parsed.scenes.length) throw new Error("Daftar adegan kosong.");
       drafts = parsed.scenes.slice(0,8).map(scene => ({
-        draftId: "ai-scene-" + Date.now() + "-" + Math.random().toString(36).slice(2,8),\n        narration: String(scene.narration || scene.caption || "").slice(0,1200),
+        draftId: "ai-scene-" + Date.now() + "-" + Math.random().toString(36).slice(2,8),
+        narration: String(scene.narration || scene.caption || "").slice(0,1200),
         visualPrompt: String(scene.visualPrompt || "").slice(0,1000),
         caption: String(scene.caption || "").slice(0,240),
         seconds: Math.max(2,Math.min(30,Number(scene.seconds)||5)),
@@ -1179,9 +1191,8 @@ videoCopyBtn.addEventListener("click", async () => {
       // Automatically create matching production-timeline entries for every generated scene.
       drafts.forEach(scene => {
         window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: {
-          caption: scene.narration || scene.caption || "",
-          narration: scene.narration || "",
-          seconds: scene.seconds
+          draftId: scene.draftId, caption: scene.narration || scene.caption || "",
+          narration: scene.narration || "", seconds: scene.seconds
         }}));
       });
       const productionStudio = document.querySelector(".production-studio");
