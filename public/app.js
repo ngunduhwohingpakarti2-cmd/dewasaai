@@ -12,30 +12,23 @@ const sendBtn = document.querySelector("#sendBtn");
 let history = [];
 let sending = false;
 
-// Tampilan awal
 if (sessionStorage.getItem("dewasaai-adult") === "yes") {
   gate.style.display = "none";
 }
 
-// Tombol persetujuan usia
 ageCheck.addEventListener("change", () => {
   enterBtn.disabled = !ageCheck.checked;
 });
 
-// Tombol masuk
 enterBtn.addEventListener("click", () => {
   if (!ageCheck.checked) return;
-
   sessionStorage.setItem("dewasaai-adult", "yes");
-
   gate.style.display = "none";
   app.style.display = "flex";
 });
 
-// Membuat pesan
 function bubble(role, text) {
   const welcome = messages.querySelector(".welcome");
-
   if (welcome) welcome.remove();
 
   const wrap = document.createElement("div");
@@ -52,88 +45,69 @@ function bubble(role, text) {
   wrap.append(avatar, content);
   messages.append(wrap);
   messages.scrollTop = messages.scrollHeight;
-
   return content;
 }
 
-// Memeriksa koneksi AI
 async function refreshStatus() {
   const status = document.querySelector("#status");
   const side = document.querySelector("#sideStatus");
-
   try {
     const response = await fetch("/api/status");
     const data = await response.json();
-
-    status.textContent = data.configured
-      ? "AI terhubung"
-      : "AI belum diatur";
-
+    status.textContent = data.configured ? "AI terhubung" : "AI belum diatur";
     side.textContent = data.configured
       ? `Model aktif: ${data.model}`
       : "Menunggu konfigurasi mesin AI";
-
-  } catch (error) {
+  } catch {
     status.textContent = "Server tidak terhubung";
     side.textContent = "Server tidak terhubung";
   }
 }
 
-// Status tombol Kirim
 function updateSendButton() {
   sendBtn.disabled = !input.value.trim() || sending;
 }
 
-// Mengirim pesan ke AI
 async function send(text) {
-  const message = text.trim();
+  const message = String(text || "").trim();
   if (!message || sending) return;
 
   sending = true;
   updateSendButton();
 
-  history.push({
-    role: "user",
-    content: message
-  });
-
-  bubble("user", message);
-
-  input.value = "";
-  input.style.height = "auto";
-
-  const waiting = bubble(
-    "assistant",
-    "Sedang terhubung ke AI…"
-  );
-
+  let waiting = null;
   try {
+    history.push({ role: "user", content: message });
+    bubble("user", message);
+
+    input.value = "";
+    input.style.height = "auto";
+    updateSendButton();
+
+    waiting = bubble("assistant", "Sedang menghubungi AI…");
+
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        messages: history
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history }),
+      signal: AbortSignal.timeout(50000)
     });
 
-    const data = await response.json();
-
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.error || "Terjadi kesalahan.");
+      throw new Error(data.error || `Server merespons dengan kode ${response.status}.`);
     }
+    if (!data.reply) throw new Error("AI belum mengirim jawaban.");
 
     waiting.textContent = data.reply;
-
-    history.push({
-      role: "assistant",
-      content: data.reply
-    });
+    history.push({ role: "assistant", content: data.reply });
 
   } catch (error) {
-    waiting.textContent =
-      "Belum dapat menjawab: " + error.message;
+    const message = error.name === "TimeoutError" || error.name === "AbortError"
+      ? "Permintaan terlalu lama. Coba kirim lagi."
+      : "Gagal mengirim: " + (error.message || "Periksa koneksi internet.");
+    if (waiting) waiting.textContent = message;
+    else bubble("assistant", message);
 
   } finally {
     sending = false;
@@ -143,34 +117,25 @@ async function send(text) {
   }
 }
 
-// Form percakapan
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   send(input.value);
 });
 
-// Ukuran kotak pesan dan status tombol
 input.addEventListener("input", () => {
   input.style.height = "auto";
-  input.style.height =
-    Math.min(input.scrollHeight, 180) + "px";
+  input.style.height = Math.min(input.scrollHeight, 180) + "px";
   updateSendButton();
 });
 
-// Pastikan tombol sesuai dengan isi kotak saat halaman dibuka
 updateSendButton();
 
-// Tombol saran percakapan
 document.querySelectorAll("[data-prompt]").forEach((button) => {
-  button.addEventListener("click", () => {
-    send(button.dataset.prompt);
-  });
+  button.addEventListener("click", () => send(button.dataset.prompt));
 });
 
-// Percakapan baru
 document.querySelector("#newChat").addEventListener("click", () => {
   history = [];
-
   messages.innerHTML = `
     <div class="welcome">
       <div class="welcome-icon">✦</div>
@@ -180,12 +145,9 @@ document.querySelector("#newChat").addEventListener("click", () => {
   `;
 });
 
-// Service worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/sw.js")
-      .catch(() => {});
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
 }
 
