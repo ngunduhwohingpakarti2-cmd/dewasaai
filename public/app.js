@@ -97,19 +97,33 @@ connectPuterBtn.addEventListener("click", async () => {
 
 if (window.puter?.auth?.isSignedIn?.()) refreshPuterStatus();
 
-if (sessionStorage.getItem("dewasaai-adult") === "yes") {
-  gate.style.display = "none";
+function hasAgeConfirmation() {
+  try { return localStorage.getItem("dewasaai-adult") === "yes"; }
+  catch { return false; }
 }
+
+function showMainApp() {
+  gate.style.display = "none";
+  app.style.display = "flex";
+}
+
+if (hasAgeConfirmation()) showMainApp();
 
 ageCheck.addEventListener("change", () => {
   enterBtn.disabled = !ageCheck.checked;
 });
 
 enterBtn.addEventListener("click", () => {
-  if (!ageCheck.checked) return;
-  sessionStorage.setItem("dewasaai-adult", "yes");
-  gate.style.display = "none";
-  app.style.display = "flex";
+  if (!ageCheck.checked) {
+    alert("Centang konfirmasi usia 18+ terlebih dahulu.");
+    return;
+  }
+  try {
+    localStorage.setItem("dewasaai-adult", "yes");
+  } catch {
+    // Keep this session usable even if browser storage is unavailable.
+  }
+  showMainApp();
 });
 
 function bubble(role, text) {
