@@ -10,6 +10,10 @@ const sendBtn = document.querySelector("#sendBtn");
 const imageBtn = document.querySelector("#imageBtn");
 const editBtn = document.querySelector("#editBtn");
 const poseBtn = document.querySelector("#poseBtn");
+const chatPhotoBtn = document.querySelector("#chatPhotoBtn");
+const chatPhotoFile = document.querySelector("#chatPhotoFile");
+const chatPhotoStatus = document.querySelector("#chatPhotoStatus");
+const chatPhotoPreview = document.querySelector("#chatPhotoPreview");
 const characterFile = document.querySelector("#characterFile");
 const characterName = document.querySelector("#characterName");
 const saveCharacterBtn = document.querySelector("#saveCharacterBtn");
@@ -446,6 +450,56 @@ form.addEventListener("submit", (event) => {
 imageBtn.addEventListener("click", () => runImageAction("generate"));
 
 editBtn.addEventListener("click", () => runImageAction("edit"));
+
+chatPhotoBtn.addEventListener("click", () => chatPhotoFile.click());
+chatPhotoFile.addEventListener("change", async () => {
+  const file = chatPhotoFile.files?.[0];
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    chatPhotoStatus.textContent = "Format tidak didukung. Pilih JPG, PNG, atau WebP.";
+    chatPhotoFile.value = "";
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    chatPhotoStatus.textContent = "Ukuran foto maksimal 10 MB.";
+    chatPhotoFile.value = "";
+    return;
+  }
+  chatPhotoBtn.disabled = true;
+  chatPhotoStatus.textContent = "Memuat foto…";
+  try {
+    const ref = await blobToReference(file);
+    lastImageBase64 = ref.base64;
+    lastImageMimeType = ref.mimeType;
+    pendingCharacter = { ...ref, name: characterName.value.trim() || "Karakter Saya" };
+    chatPhotoPreview.replaceChildren();
+    const img = document.createElement("img");
+    img.src = "data:" + ref.mimeType + ";base64," + ref.base64;
+    img.alt = "Foto referensi yang diunggah";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Hapus foto";
+    remove.addEventListener("click", () => {
+      lastImageBase64 = null;
+      pendingCharacter = null;
+      chatPhotoFile.value = "";
+      chatPhotoPreview.replaceChildren();
+      chatPhotoPreview.hidden = true;
+      chatPhotoStatus.textContent = "Foto dihapus.";
+      updateButtons();
+      renderCharacter();
+    });
+    chatPhotoPreview.append(img, remove);
+    chatPhotoPreview.hidden = false;
+    chatPhotoStatus.textContent = "Foto siap sebagai referensi. Tulis perubahan lalu tekan “Edit Foto Terakhir”.";
+    updateButtons();
+    renderCharacter();
+  } catch (error) {
+    chatPhotoStatus.textContent = "Foto tidak dapat dibaca: " + (error.message || "coba foto lain.");
+  } finally {
+    chatPhotoBtn.disabled = false;
+  }
+});
 
 // Open a browser-based pose editor without using Puter or Cloudflare credits.
 // The image stays on the user's device; the user uploads it to the editor manually.
