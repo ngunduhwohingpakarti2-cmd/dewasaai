@@ -15,6 +15,9 @@ const saveCharacterBtn = document.querySelector("#saveCharacterBtn");
 const useCharacter = document.querySelector("#useCharacter");
 const characterStatus = document.querySelector("#characterStatus");
 const characterPreview = document.querySelector("#characterPreview");
+const connectPuterBtn = document.querySelector("#connectPuter");
+const puterStatus = document.querySelector("#puterStatus");
+let puterSignedIn = false;
 
 const IMAGE_API = "https://dewasaai-image.ngunduhwohingpakarti2.workers.dev";
 
@@ -51,6 +54,31 @@ function renderCharacter() {
 }
 
 renderCharacter();
+
+function refreshPuterStatus() {
+  puterSignedIn = Boolean(window.puter?.auth?.isSignedIn?.());
+  puterStatus.textContent = puterSignedIn ? "Puter terhubung — cadangan siap" : "Puter belum dihubungkan";
+  connectPuterBtn.textContent = puterSignedIn ? "Akun Puter terhubung" : "Hubungkan Puter";
+}
+
+connectPuterBtn.addEventListener("click", async () => {
+  if (!window.puter?.auth) {
+    puterStatus.textContent = "Puter.js belum termuat. Muat ulang halaman.";
+    return;
+  }
+  connectPuterBtn.disabled = true;
+  puterStatus.textContent = "Membuka login Puter…";
+  try {
+    await puter.auth.signIn();
+    refreshPuterStatus();
+  } catch (error) {
+    puterStatus.textContent = error?.msg || error?.message || "Login Puter dibatalkan atau gagal.";
+  } finally {
+    connectPuterBtn.disabled = false;
+  }
+});
+
+if (window.puter?.auth?.isSignedIn?.()) refreshPuterStatus();
 
 if (sessionStorage.getItem("dewasaai-adult") === "yes") {
   gate.style.display = "none";
@@ -169,6 +197,26 @@ async function blobToReference(blob) {
   return { base64: data.split(",")[1], mimeType: "image/jpeg" };
 }
 
+async function generateWithPuter(prompt, reference) {
+  if (!window.puter?.ai?.txt2img) throw new Error("Puter.js belum siap. Muat ulang halaman.");
+  if (!puter.auth.isSignedIn()) {
+    throw new Error("Kuota Cloudflare habis. Hubungkan akun Puter melalui tombol Hubungkan Puter, lalu coba lagi.");
+  }
+  const options = {
+    model: "replicate:black-forest-labs/flux-schnell",
+    aspect_ratio: "2:3"
+  };
+  if (reference?.base64) {
+    options.input_image = "data:" + (reference.mimeType || "image/jpeg") + ";base64," + reference.base64;
+    options.input_image_mime_type = reference.mimeType || "image/jpeg";
+  }
+  const image = await puter.ai.txt2img(prompt, options);
+  if (!image?.src) throw new Error("Puter tidak mengembalikan gambar.");
+  const response = await fetch(image.src);
+  if (!response.ok) throw new Error("Gambar dari Puter tidak dapat diunduh.");
+  return response.blob();
+}
+
 async function runImageAction(mode) {
   const prompt = String(input.value || "").trim();
   const useSavedCharacter = mode === "generate" && useCharacter.checked && savedCharacter;
@@ -211,11 +259,21 @@ async function runImageAction(mode) {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(240000)
     });
+    let blob;
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || `Worker merespons kode ${response.status}.`);
+      const detail = data.error || `Worker merespons kode ${response.status}.`;
+      const quotaExhausted = /4006|used up.*(daily|free)|daily free allocation|neurons/i.test(detail);
+      if (!quotaExhausted) throw new Error(detail);
+      resultBox.textContent = "Kuota Cloudflare habis. Beralih ke Puter…";
+      try {
+        blob = await generateWithPuter(payload.prompt, requestMode === "edit" ? reference : null);
+      } catch (fallbackError) {
+        throw new Error("Cloudflare kehabisan kuota. Cadangan Puter gagal: " + (fallbackError.message || "Periksa akun Puter."));
+      }
+    } else {
+      blob = await response.blob();
     }
-    const blob = await response.blob();
     if (!blob.size) throw new Error("Worker tidak mengirimkan gambar.");
     const ref = await blobToReference(blob);
     lastImageBase64 = ref.base64;
