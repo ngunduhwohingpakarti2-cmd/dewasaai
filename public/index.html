@@ -194,13 +194,13 @@
       </section>
 
       <form id="chatForm">
-        <div class="chat-upload-row">
-          <button id="chatPhotoBtn" type="button" class="image-button">＋ Unggah Foto</button>
+        <textarea id="prompt" placeholder="Tulis pesan atau deskripsi gambar..." rows="1" required></textarea>
+        <div class="chat-upload-row" style="display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:5">
+          <button id="chatPhotoBtn" type="button" class="image-button" style="display:inline-flex!important;visibility:visible!important;opacity:1!important">📷 Unggah Foto</button>
           <input id="chatPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-          <span id="chatPhotoStatus" aria-live="polite">JPG, PNG, atau WebP · maks. 10 MB</span>
+          <span id="chatPhotoStatus" aria-live="polite">Pilih foto JPG/PNG/WebP · maks. 10 MB</span>
         </div>
         <div id="chatPhotoPreview" class="chat-photo-preview" hidden></div>
-        <textarea id="prompt" placeholder="Tulis pesan atau deskripsi gambar..." rows="1" required></textarea>
         <button id="sendBtn" type="submit">Kirim</button>
         <button id="imageBtn" type="button" class="image-button">✦ Buat Gambar via fal</button>
         <small class="image-note">Ketik deskripsi lalu tekan tombol ini. Gambar dibuat dari teks tanpa unggah foto.</small>
@@ -211,6 +211,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-chat-photo-upload2" defer></script>
+  <script src="/app.js?v=20261213-chat-photo-upload3" defer></script>
 </body>
 </html>
