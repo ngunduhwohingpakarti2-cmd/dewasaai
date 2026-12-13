@@ -9,6 +9,7 @@ const messages = document.querySelector("#messages");
 const sendBtn = document.querySelector("#sendBtn");
 const imageBtn = document.querySelector("#imageBtn");
 const editBtn = document.querySelector("#editBtn");
+const poseBtn = document.querySelector("#poseBtn");
 const characterFile = document.querySelector("#characterFile");
 const characterName = document.querySelector("#characterName");
 const saveCharacterBtn = document.querySelector("#saveCharacterBtn");
@@ -136,6 +137,7 @@ function updateButtons() {
   sendBtn.disabled = sending;
   imageBtn.disabled = generatingImage;
   editBtn.disabled = generatingImage || !lastImageBase64;
+  poseBtn.disabled = generatingImage || (!lastImageBase64 && !savedCharacter?.base64);
 }
 
 async function send(text) {
@@ -356,7 +358,36 @@ form.addEventListener("submit", (event) => {
 });
 
 imageBtn.addEventListener("click", () => runImageAction("generate"));
+
 editBtn.addEventListener("click", () => runImageAction("edit"));
+
+// Open a browser-based pose editor without using Puter or Cloudflare credits.
+// The image stays on the user's device; the user uploads it to the editor manually.
+poseBtn.addEventListener("click", () => {
+  const source = lastImageBase64
+    ? { base64: lastImageBase64, mimeType: lastImageMimeType }
+    : savedCharacter;
+  if (!source?.base64) {
+    bubble("assistant", "Simpan atau buat foto karakter terlebih dahulu.");
+    return;
+  }
+  const editorWindow = window.open("https://www.fotor.com/ai-image-generator/change-image-pose/", "_blank", "noopener");
+  const byteCharacters = atob(source.base64);
+  const byteNumbers = new Array(byteCharacters.length);
+  for (let i = 0; i < byteCharacters.length; i++) byteNumbers[i] = byteCharacters.charCodeAt(i);
+  const blob = new Blob([new Uint8Array(byteNumbers)], { type: source.mimeType || "image/jpeg" });
+  const downloadUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = downloadUrl;
+  link.download = "dewasaai-karakter-untuk-ubah-pose.jpg";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+  bubble("assistant", editorWindow
+    ? "Foto karakter sudah diunduh dan editor pose Fotor dibuka di tab baru. Unggah file bernama dewasaai-karakter-untuk-ubah-pose.jpg, lalu tulis pose yang kamu inginkan. Foto tidak dikirim otomatis."
+    : "Foto karakter sudah diunduh. Popup editor mungkin diblokir; buka Fotor melalui tautan ini: https://www.fotor.com/ai-image-generator/change-image-pose/ lalu unggah file dewasaai-karakter-untuk-ubah-pose.jpg.");
+});
 
 characterFile.addEventListener("change", async () => {
   const file = characterFile.files?.[0];
