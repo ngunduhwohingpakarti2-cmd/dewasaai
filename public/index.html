@@ -158,15 +158,15 @@
         <label class="studio-field">Tempel naskah video<textarea id="sceneScript" rows="5" maxlength="8000" placeholder="Tempel naskah dan storyboard dari Studio Video Pendek di sini..."></textarea></label>
         <div class="ai-scene-actions"><button id="splitScriptBtn" type="button">✦ Pecah Naskah Menjadi Adegan</button><span id="aiSceneStatus" class="creator-status" aria-live="polite">AI teks menyusun storyboard; gambar dipilih dari perangkat dan tidak memakai kuota Cloudflare atau Puter.</span></div>
         <div id="aiSceneList" class="ai-scene-list"></div>
-        <div class="production-note">Pratinjau suara memakai text-to-speech perangkat. Agar suara masuk ke video hasil render, unggah file narasi/audio di Studio Produksi Video. Gambar dipilih dari perangkat. Tidak ada permintaan gambar ke Cloudflare atau Puter; file gambar dan audio diproses di browser.</div>
+        <div class="production-note">Pratinjau suara memakai text-to-speech perangkat. Narasi adegan dapat dibuat menjadi file audio gratis dari Studio Produksi Video. Gambar dipilih dari perangkat. Tidak ada permintaan gambar ke Cloudflare atau Puter; file gambar dan audio diproses di browser.</div>
       </section>
 
       <section class="production-studio" aria-label="Studio Produksi Video">
         <div class="studio-title"><div><b>✦ Studio Produksi Video</b><small>Susun visual adegan, masukkan narasi, lalu render video di perangkat ini.</small></div><span class="studio-tag">TAHAP 4</span></div>
-        <div class="production-note">Tidak memakai kuota Cloudflare atau Puter. Siapkan gambar untuk tiap adegan dan file narasi audio (opsional). File diproses di browser perangkat ini.</div>
+        <div class="production-note">Tidak memakai kuota Cloudflare atau Puter. Buat audio narasi gratis dari teks adegan dengan Gemini TTS, atau unggah audio sendiri. Jika kuota gratis habis, tidak ada biaya otomatis. File video dirender di browser perangkat ini.</div>
         <div class="production-toolbar">
           <button id="addSceneBtn" type="button">＋ Tambah Adegan</button>
-          <label class="studio-field production-audio">Narasi / audio (opsional)<input id="productionAudio" type="file" accept="audio/*"></label>
+          <div class="studio-field production-audio"><button id="generateNarrationBtn" type="button">✦ Buat Audio Narasi Gratis</button><label>Narasi / audio manual (opsional)<input id="productionAudio" type="file" accept="audio/*"></label></div>
           <label class="studio-field production-ratio">Format<select id="productionRatio"><option value="vertical">Vertikal 9:16</option><option value="square">Kotak 1:1</option><option value="landscape">Lanskap 16:9</option></select></label>
         </div>
         <div id="productionScenes" class="production-scenes"></div>
