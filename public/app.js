@@ -210,11 +210,38 @@ async function generateWithPuter(prompt, reference) {
     options.input_image = "data:" + (reference.mimeType || "image/jpeg") + ";base64," + reference.base64;
     options.input_image_mime_type = reference.mimeType || "image/jpeg";
   }
-  const image = await puter.ai.txt2img(prompt, options);
+  let image;
+  try {
+    image = await puter.ai.txt2img(prompt, options);
+  } catch (error) {
+    const detail = error?.message || error?.msg || error?.code || "permintaan Puter gagal";
+    throw new Error("Puter gagal saat membuat gambar: " + detail);
+  }
   if (!image?.src) throw new Error("Puter tidak mengembalikan gambar.");
-  const response = await fetch(image.src);
-  if (!response.ok) throw new Error("Gambar dari Puter tidak dapat diunduh.");
-  return response.blob();
+
+  // Puter returns an HTMLImageElement in browsers. Some hosted image URLs
+  // do not allow fetch() because of CORS, so try a CORS-enabled image/canvas
+  // conversion first and retain the display URL if conversion is blocked.
+  try {
+    const corsImage = new Image();
+    corsImage.crossOrigin = "anonymous";
+    corsImage.src = image.src;
+    await new Promise((resolve, reject) => {
+      corsImage.onload = resolve;
+      corsImage.onerror = () => reject(new Error("Gambar Puter tidak dapat dimuat untuk disimpan."));
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = corsImage.naturalWidth;
+    canvas.height = corsImage.naturalHeight;
+    canvas.getContext("2d").drawImage(corsImage, 0, 0);
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(value => value ? resolve(value) : reject(new Error("Konversi gambar gagal.")), "image/jpeg", 0.92);
+    });
+    return { blob, imageUrl: null };
+  } catch (conversionError) {
+    // The image can still be shown even if its host blocks cross-origin export.
+    return { blob: null, imageUrl: image.src };
+  }
 }
 
 async function runImageAction(mode) {
@@ -267,22 +294,30 @@ async function runImageAction(mode) {
       if (!quotaExhausted) throw new Error(detail);
       resultBox.textContent = "Kuota Cloudflare habis. Beralih ke Puter…";
       try {
-        blob = await generateWithPuter(payload.prompt, requestMode === "edit" ? reference : null);
+        const puterResult = await generateWithPuter(payload.prompt, requestMode === "edit" ? reference : null);
+        blob = puterResult.blob;
+        if (!blob && puterResult.imageUrl) window.__dewasaaiPuterImageUrl = puterResult.imageUrl;
       } catch (fallbackError) {
         throw new Error("Cloudflare kehabisan kuota. Cadangan Puter gagal: " + (fallbackError.message || "Periksa akun Puter."));
       }
     } else {
       blob = await response.blob();
     }
-    if (!blob.size) throw new Error("Worker tidak mengirimkan gambar.");
-    const ref = await blobToReference(blob);
-    lastImageBase64 = ref.base64;
-    lastImageMimeType = ref.mimeType;
-    renderCharacter();
+    const puterImageUrl = window.__dewasaaiPuterImageUrl || null;
+    window.__dewasaaiPuterImageUrl = null;
+    if (!blob && !puterImageUrl) throw new Error("Tidak ada data gambar yang diterima.");
+    if (blob?.size) {
+      const ref = await blobToReference(blob);
+      lastImageBase64 = ref.base64;
+      lastImageMimeType = ref.mimeType;
+      renderCharacter();
+    } else {
+      characterStatus.textContent = "Gambar Puter tampil, tetapi server gambar membatasi ekspor; fitur Karakter Saya belum bisa menyimpan gambar ini.";
+    }
 
     resultBox.textContent = "";
     const img = document.createElement("img");
-    img.src = URL.createObjectURL(blob);
+    img.src = blob ? URL.createObjectURL(blob) : puterImageUrl;
     img.alt = "Gambar hasil DewasaAI";
     img.loading = "lazy";
     img.style.display = "block";
