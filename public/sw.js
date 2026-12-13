@@ -1,4 +1,4 @@
-const CACHE = "dewasaai-v4";
+const CACHE = "dewasaai-v5";
 const ASSETS = ["/", "/style.css", "/app.js", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
