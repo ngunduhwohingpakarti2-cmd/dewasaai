@@ -154,7 +154,7 @@ async function runImageAction(mode) {
   const resultBox = bubble("assistant", mode === "edit" ? "Sedang mengedit foto sebelumnya…" : "Sedang membuat potret…");
 
   try {
-    const payload = { prompt, mode, aspectRatio: "portrait" };
+    const payload = { prompt: mode === "edit" ? `Use image 0 as the source image. ${prompt}` : prompt, mode, aspectRatio: "portrait" };
     if (mode === "edit") {
       payload.imageBase64 = lastImageBase64;
       payload.imageMimeType = lastImageMimeType;
