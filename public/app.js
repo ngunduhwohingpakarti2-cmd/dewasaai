@@ -824,6 +824,86 @@ videoCopyBtn.addEventListener("click", async () => {
     });
     imageLabel.append(file);
 
+    const animateBtn = document.createElement("button");
+    animateBtn.type = "button";
+    animateBtn.className = "image-button";
+    animateBtn.textContent = "✦ Gerakkan Foto dengan AI";
+    const motionStatus = document.createElement("small");
+    motionStatus.className = "creator-status";
+    motionStatus.setAttribute("aria-live", "polite");
+    const motionPreview = document.createElement("video");
+    motionPreview.controls = true;
+    motionPreview.playsInline = true;
+    motionPreview.hidden = true;
+    motionPreview.style.width = "100%";
+    motionPreview.style.maxHeight = "360px";
+    motionPreview.style.borderRadius = "12px";
+    const motionDownload = document.createElement("a");
+    motionDownload.className = "production-download";
+    motionDownload.textContent = "Unduh klip bergerak";
+    motionDownload.hidden = true;
+    animateBtn.addEventListener("click", async () => {
+      const item = scenes.find(entry => entry.id === id);
+      if (!item?.file) { motionStatus.textContent = "Pilih foto adegan terlebih dahulu."; return; }
+      if (item.file.size > 4 * 1024 * 1024) { motionStatus.textContent = "Ukuran foto maksimal 4 MB untuk animasi AI."; return; }
+      animateBtn.disabled = true;
+      motionStatus.textContent = "Mengirim foto sebagai referensi gerakan AI…";
+      try {
+        const dataUri = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("Foto tidak dapat dibaca."));
+          reader.readAsDataURL(item.file);
+        });
+        const prompt = [
+          "Animate the person in the supplied reference image into a natural realistic video.",
+          "Preserve the same adult person's identity, face, hairstyle, clothing, and studio background.",
+          "Natural human motion: subtle breathing, blinking, gentle head movement, expressive but restrained hand gestures that match the spoken narration.",
+          "Keep the camera mostly steady, anatomically correct hands, realistic body movement.",
+          "Narration/dialogue for this scene: " + String(item.narration || item.caption || "A friendly presenter speaks naturally to the camera."),
+          "No scene cuts, no identity changes, no extra people, no text overlays."
+        ].join(" ");
+        const create = await fetch("/api/video", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, mode: "img2video", first_frame: dataUri, seconds: String(Math.max(4, Math.min(12, Number(item.seconds) || 5))), aspect_ratio: "9:16" }),
+          signal: AbortSignal.timeout(90000)
+        });
+        const created = await create.json().catch(() => ({}));
+        if (!create.ok) throw new Error(created.error || "Pembuatan video ditolak.");
+        const videoId = created.video_id || created.id;
+        if (!videoId) throw new Error("Penyedia tidak mengembalikan video_id.");
+        motionStatus.textContent = "Video sedang dibuat oleh Agnes AI…";
+        let result = null;
+        for (let attempt = 0; attempt < 48; attempt++) {
+          await new Promise(resolve => setTimeout(resolve, 5000));
+          const check = await fetch("/api/video?video_id=" + encodeURIComponent(videoId), { signal: AbortSignal.timeout(30000) });
+          result = await check.json().catch(() => ({}));
+          if (!check.ok) throw new Error(result.error || "Gagal memeriksa proses video.");
+          if (result.status === "completed" || result.url) break;
+          if (result.status === "failed") throw new Error(result.error || "Penyedia gagal membuat video.");
+          motionStatus.textContent = "Membuat gerakan… " + (result.progress != null ? result.progress + "%" : "menunggu hasil");
+        }
+        const videoUrl = result?.url || result?.video_url || result?.data?.url;
+        if (!videoUrl) throw new Error("Video belum selesai setelah menunggu 4 menit. Coba periksa lagi nanti.");
+        motionPreview.src = videoUrl;
+        motionPreview.hidden = false;
+        motionDownload.href = videoUrl;
+        motionDownload.download = "dewasaai-adegan-" + id + ".mp4";
+        motionDownload.target = "_blank";
+        motionDownload.rel = "noopener";
+        motionDownload.hidden = false;
+        item.motionVideoUrl = videoUrl;
+        motionStatus.textContent = "Klip gerak AI selesai. Pratinjau dan unduh klip di bawah ini.";
+      } catch (error) {
+        motionStatus.textContent = "Animasi AI gagal: " + (error.message || "Periksa koneksi dan kuota Agnes.");
+      } finally { animateBtn.disabled = false; }
+    });
+
+    const motionWrap = document.createElement("div");
+    motionWrap.className = "studio-field";
+    motionWrap.append(animateBtn, motionStatus, motionPreview, motionDownload);
+
     const captionLabel = document.createElement("label");
     captionLabel.className = "studio-field";
     captionLabel.textContent = "Teks layar / subtitle";
@@ -852,7 +932,7 @@ videoCopyBtn.addEventListener("click", async () => {
       if (item) item.seconds = Math.max(1, Math.min(30, Number(duration.value) || 4));
     });
     durationLabel.append(duration);
-    card.append(heading, imageLabel, captionLabel, durationLabel);
+    card.append(heading, imageLabel, motionWrap, captionLabel, durationLabel);
     scenesRoot.append(card);
     updateSceneTitles();
     return scene;
