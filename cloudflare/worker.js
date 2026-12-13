@@ -1,5 +1,5 @@
 const GENERATE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
-const EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
+const EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
 const SIZES = { portrait: { width: 512, height: 768 }, square: { width: 768, height: 768 }, landscape: { width: 768, height: 512 } };
@@ -44,7 +44,7 @@ export default {
         freeTier: {
           plan: "Workers Free",
           dailyNeurons: 10000,
-          note: "Daily usage depends on the selected model, output size, and reference-image size. Klein 9B edits consume substantially more quota than Klein 4B generation."
+          note: "Generation and editing both use Klein 4B to conserve the 10,000-neuron daily free allowance. Actual image count depends on output and reference-image dimensions."
         },
         usage: "POST JSON { prompt, mode?, imageBase64?, aspectRatio? }"
       });
