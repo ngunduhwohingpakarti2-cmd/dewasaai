@@ -352,6 +352,91 @@ async function runImageAction(mode) {
   }
 }
 
+
+const creatorForm = document.querySelector("#creatorForm");
+const creatorTopic = document.querySelector("#creatorTopic");
+const creatorStatus = document.querySelector("#creatorStatus");
+const creatorOutput = document.querySelector("#creatorOutput");
+const creatorCopyBtn = document.querySelector("#creatorCopyBtn");
+const creatorGenerateBtn = document.querySelector("#creatorGenerateBtn");
+let latestCreatorPackage = "";
+const rupiah = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+function loadIncomeEntries() {
+  try { const rows = JSON.parse(localStorage.getItem("dewasaai-income-ledger") || "[]"); return Array.isArray(rows) ? rows : []; }
+  catch { return []; }
+}
+function renderIncomeEntries() {
+  const rows = loadIncomeEntries();
+  const total = rows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  document.querySelector("#incomeSummary").textContent = "Total tercatat: " + rupiah(total) + " · " + rows.length + " transaksi";
+  const list = document.querySelector("#incomeEntries");
+  list.replaceChildren();
+  rows.slice(-5).reverse().forEach(row => {
+    const item = document.createElement("li");
+    item.textContent = row.date + " · " + row.source + " · " + rupiah(row.amount);
+    list.append(item);
+  });
+}
+document.querySelector("#incomeForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const amount = Number(document.querySelector("#incomeAmount").value);
+  if (!Number.isFinite(amount) || amount <= 0) return;
+  const rows = loadIncomeEntries();
+  rows.push({ source: document.querySelector("#incomeSource").value, amount, date: new Date().toLocaleDateString("id-ID") });
+  try {
+    localStorage.setItem("dewasaai-income-ledger", JSON.stringify(rows));
+    document.querySelector("#incomeAmount").value = "";
+    renderIncomeEntries();
+  } catch { document.querySelector("#incomeSummary").textContent = "Penyimpanan browser penuh; catatan tidak tersimpan."; }
+});
+renderIncomeEntries();
+creatorForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const topic = creatorTopic.value.trim();
+  const platforms = [...creatorForm.querySelectorAll('input[name="creatorPlatform"]:checked')].map(el => el.value);
+  if (!topic) return;
+  if (!platforms.length) { creatorStatus.textContent = "Pilih minimal satu platform."; return; }
+  creatorGenerateBtn.disabled = true;
+  creatorCopyBtn.hidden = true;
+  creatorOutput.hidden = false;
+  creatorOutput.textContent = "Sedang menyusun paket konten…";
+  creatorStatus.textContent = "Menghubungi AI DewasaAI…";
+  const instruction = [
+    "Bertindak sebagai editor dan konsultan konten kreator yang etis. Buat paket konten orisinal berbahasa Indonesia berdasarkan brief berikut.",
+    "TOPIK: " + topic,
+    "AUDIENS: " + (document.querySelector("#creatorAudience").value.trim() || "penonton umum"),
+    "GAYA: " + document.querySelector("#creatorTone").value,
+    "PLATFORM: " + platforms.join(", "),
+    "ARAH PENDAPATAN: " + document.querySelector("#creatorRevenue").value,
+    "KELUARKAN: (1) sudut pandang/ide unik dan nilai untuk audiens, (2) naskah utama/video dengan hook, isi, CTA, (3) versi caption dan format khusus tiap platform yang dipilih, (4) judul, deskripsi, hashtag, (5) ide visual/thumbnail dan daftar shot, (6) CTA dan ide funnel yang tidak menyesatkan, (7) checklist hak cipta, klaim produk, disclosure affiliate/sponsor, dan label konten AI bila diwajibkan, (8) langkah produksi dan metrik yang perlu dicatat.",
+    "JANGAN mengarang fakta, testimoni, hasil produk, pendapatan, atau tautan affiliate. Tandai bagian yang perlu diverifikasi. Jangan menyarankan spam, engagement palsu, repost tanpa transformasi, atau pelanggaran kebijakan. Buat variasi substantif antarplatform; jangan menghasilkan konten massal yang repetitif.",
+    "Berikan hasil praktis dengan heading yang jelas. Ingatkan bahwa AI membantu menyiapkan konten, pengguna yang memeriksa dan menerbitkan."
+  ].join("\n\n");
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: instruction }] }),
+      signal: AbortSignal.timeout(90000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.reply) throw new Error(data.error || "AI tidak mengembalikan paket konten.");
+    latestCreatorPackage = data.reply;
+    creatorOutput.textContent = latestCreatorPackage;
+    creatorCopyBtn.hidden = false;
+    creatorStatus.textContent = "Paket selesai. Periksa fakta, hak penggunaan aset, dan ketentuan platform sebelum dipublikasikan.";
+  } catch (error) {
+    creatorOutput.textContent = "Gagal membuat paket: " + (error.message || "Periksa koneksi AI.");
+    creatorStatus.textContent = "Pembuatan paket gagal.";
+  } finally { creatorGenerateBtn.disabled = false; }
+});
+creatorCopyBtn.addEventListener("click", async () => {
+  if (!latestCreatorPackage) return;
+  try {
+    await navigator.clipboard.writeText(latestCreatorPackage);
+    creatorStatus.textContent = "Paket konten disalin.";
+  } catch { creatorStatus.textContent = "Clipboard tidak tersedia di browser ini. Pilih dan salin teks hasil secara manual."; }
+});
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   send(input.value);
