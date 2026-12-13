@@ -1217,7 +1217,7 @@ videoCopyBtn.addEventListener("click", async () => {
           await wait(delayMs);
         }
       }
-      const videoId = created.video_id || created.id || created.data?.video_id || created.data?.id;
+      const videoId = created.project || created.video_id || created.id || created.data?.video_id || created.data?.id;
       if (!videoId) throw new Error("Agnes tidak mengembalikan ID tugas video.");
       status.textContent = fallbackUsed ? "Cadangan JSON2Video diterima. Sedang merender video teks animasi…" : "Tugas Agnes diterima. Video sedang dibuat; halaman ini akan memeriksa hasil secara berkala.";
       let completed = false;
