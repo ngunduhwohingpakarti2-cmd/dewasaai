@@ -760,6 +760,7 @@ videoCopyBtn.addEventListener("click", async () => {
     card.append(heading, imageLabel, captionLabel, durationLabel);
     scenesRoot.append(card);
     updateSceneTitles();
+    return scene;
   };
 
   function updateSceneTitles() {
@@ -1031,6 +1032,7 @@ videoCopyBtn.addEventListener("click", async () => {
           if (scene.imageUrl) URL.revokeObjectURL(scene.imageUrl);
           scene.imageUrl = URL.createObjectURL(blob);
           image.src = scene.imageUrl; image.hidden = false;
+          send.disabled = false;
           status.textContent = "Visual siap. Tekan 'Kirim ke Timeline' untuk memasukkannya ke Studio Produksi.";
         } catch (error) {
           status.textContent = "Gagal membuat visual: " + (error.message || "Periksa koneksi dan kuota.");
