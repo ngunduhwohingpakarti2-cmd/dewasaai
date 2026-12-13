@@ -1141,7 +1141,17 @@ videoCopyBtn.addEventListener("click", async () => {
         imageBlob:null,imageUrl:null
       }));
       draw();
-      status.textContent = drafts.length + " adegan siap. Pilih satu gambar untuk setiap adegan; tidak ada permintaan gambar ke Cloudflare atau Puter.";
+      // Automatically create matching production-timeline entries for every generated scene.
+      drafts.forEach(scene => {
+        window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: {
+          caption: scene.narration || scene.caption || "",
+          narration: scene.narration || "",
+          seconds: scene.seconds
+        }}));
+      });
+      const productionStudio = document.querySelector(".production-studio");
+      if (productionStudio) productionStudio.scrollIntoView({ behavior: "smooth", block: "start" });
+      status.textContent = drafts.length + " adegan dan narasinya otomatis masuk ke Timeline Studio Produksi. Sekarang tambahkan gambar pada tiap adegan di timeline sebelum render.";
     } catch (error) {
       status.textContent = "Gagal menyusun adegan: " + (error.message || "Periksa koneksi AI teks.");
     } finally { splitBtn.disabled = false; }
