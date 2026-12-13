@@ -1121,6 +1121,7 @@ videoCopyBtn.addEventListener("click", async () => {
         if (!file) return;
         if (!file.type.startsWith("image/")) { status.textContent = "Pilih file gambar yang valid."; return; }
         scene.imageBlob = file;
+        window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", { detail: { draftId: scene.draftId, imageBlob: file } }));
         if (scene.imageUrl) URL.revokeObjectURL(scene.imageUrl);
         scene.imageUrl = URL.createObjectURL(file);
         image.src = scene.imageUrl;
