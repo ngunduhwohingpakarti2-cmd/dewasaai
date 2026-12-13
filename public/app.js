@@ -887,7 +887,12 @@ videoCopyBtn.addEventListener("click", async () => {
         const videoUrl = result?.url || result?.video_url || result?.data?.url;
         if (!videoUrl) throw new Error("Video belum selesai setelah menunggu 4 menit. Coba periksa lagi nanti.");
         motionPreview.src = videoUrl;
+        motionPreview.crossOrigin = "anonymous";
         motionPreview.hidden = false;
+        item.motionElement = motionPreview;
+        motionPreview.addEventListener("loadedmetadata", () => {
+          item.motionDuration = Number.isFinite(motionPreview.duration) ? motionPreview.duration : 0;
+        }, { once: true });
         motionDownload.href = videoUrl;
         motionDownload.download = "dewasaai-adegan-" + id + ".mp4";
         motionDownload.target = "_blank";
@@ -953,16 +958,22 @@ videoCopyBtn.addEventListener("click", async () => {
   }
 
   function drawCover(ctx, image, width, height, progress = 0) {
-    // Ken Burns motion: gently zoom and pan a still photo during each scene.
+    const sourceWidth = image.videoWidth || image.naturalWidth;
+    const sourceHeight = image.videoHeight || image.naturalHeight;
+    if (!sourceWidth || !sourceHeight) return;
+    // AI-generated video is shown as motion; still photos receive a gentle Ken Burns move.
+    if (image.videoWidth) {
+      const scale = Math.max(width / sourceWidth, height / sourceHeight);
+      const sw = width / scale, sh = height / scale;
+      ctx.drawImage(image, (sourceWidth - sw) / 2, (sourceHeight - sh) / 2, sw, sh, 0, 0, width, height);
+      return;
+    }
     const p = Math.max(0, Math.min(1, progress));
-    const baseScale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const baseScale = Math.max(width / sourceWidth, height / sourceHeight);
     const zoom = 1.035 + p * 0.075;
-    const sw = width / (baseScale * zoom);
-    const sh = height / (baseScale * zoom);
-    const travelX = Math.max(0, image.naturalWidth - sw);
-    const travelY = Math.max(0, image.naturalHeight - sh);
-    const sx = travelX * (0.25 + p * 0.5);
-    const sy = travelY * (0.35 + p * 0.3);
+    const sw = width / (baseScale * zoom), sh = height / (baseScale * zoom);
+    const sx = Math.max(0, sourceWidth - sw) * (0.25 + p * 0.5);
+    const sy = Math.max(0, sourceHeight - sh) * (0.35 + p * 0.3);
     ctx.drawImage(image, sx, sy, sw, sh, 0, 0, width, height);
   }
 
@@ -994,7 +1005,10 @@ videoCopyBtn.addEventListener("click", async () => {
 
   async function render() {
     if (rendering) return;
-    const ready = scenes.filter(scene => scene.image && scene.image.complete && scene.image.naturalWidth > 0);
+    const ready = scenes.filter(scene =>
+      (scene.motionElement && scene.motionElement.readyState >= 2 && scene.motionElement.videoWidth > 0) ||
+      (scene.image && scene.image.complete && scene.image.naturalWidth > 0)
+    );
     if (!ready.length) {
       status.textContent = "Pilih gambar untuk minimal satu adegan terlebih dahulu.";
       return;
@@ -1076,21 +1090,40 @@ videoCopyBtn.addEventListener("click", async () => {
           scene.renderSeconds = totalSeconds * sceneWeights[index] / weightTotal;
         });
       } else {
-        ready.forEach(scene => scene.renderSeconds = Math.max(1, Math.min(30, Number(scene.seconds) || 4)));
+        ready.forEach(scene => scene.renderSeconds = scene.motionDuration
+          ? Math.min(30, scene.motionDuration)
+          : Math.max(1, Math.min(30, Number(scene.seconds) || 4)));
+        totalSeconds = ready.reduce((sum, scene) => sum + scene.renderSeconds, 0);
+      }
+      // Ensure generated clips can be drawn into the recording canvas.
+      for (const scene of ready) {
+        if (scene.motionElement) {
+          const video = scene.motionElement;
+          if (video.readyState < 2) await new Promise((resolve, reject) => {
+            video.addEventListener("loadeddata", resolve, { once: true });
+            video.addEventListener("error", () => reject(new Error("Klip AI tidak dapat dimuat untuk digabung. Pastikan penyedia mengizinkan pemutaran lintas situs.")), { once: true });
+          });
+        }
       }
       let elapsed = 0;
       for (let index = 0; index < ready.length; index++) {
         const scene = ready[index];
         const duration = scene.renderSeconds;
+        const video = scene.motionElement || null;
+        if (video) {
+          try { video.currentTime = 0; await video.play(); }
+          catch (error) { throw new Error("Klip AI tidak dapat diputar saat render: " + (error.message || "gagal memulai video.")); }
+        }
         const start = performance.now();
         while (performance.now() - start < duration * 1000) {
           const passed = (performance.now() - start) / 1000;
           const motion = passed / duration;
-          drawCover(ctx, scene.image, size.width, size.height, motion);
+          drawCover(ctx, video || scene.image, size.width, size.height, motion);
           drawCaption(ctx, scene.caption || scene.narration, size.width, size.height);
           progress.value = Math.min(99, Math.round(((elapsed + passed) / totalSeconds) * 100));
           await new Promise(resolve => requestAnimationFrame(resolve));
         }
+        if (video) video.pause();
         elapsed += duration;
       }
       recorder.stop();
