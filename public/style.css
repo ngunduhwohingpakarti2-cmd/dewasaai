@@ -90,3 +90,16 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 .income-summary { margin-top:10px; color:#c4b5fd; font-size:13px; font-weight:bold; }
 .income-entries { margin:7px 0 0; padding-left:18px; color:#aebbd0; font-size:11px; line-height:1.7; }
 @media(max-width:650px) { .creator-studio { margin:10px 12px 0; } .studio-grid { grid-template-columns:1fr; } .income-form { grid-template-columns:1fr 1fr; } .income-form button { grid-column:1/-1; } }
+
+
+.video-studio { margin: 14px 18px 0; padding: 15px; border: 1px solid #344258; border-radius: 14px; background: #172337; }
+.video-studio .studio-title { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+.video-studio .studio-title small { display:block; color:#aebbd0; font-size:12px; line-height:1.5; margin-top:5px; }
+.video-studio .creator-form { display:grid; gap:10px; margin-top:13px; }
+.video-studio .studio-field { display:grid; gap:6px; color:#d5ddec; font-size:12px; }
+.video-studio .studio-field input, .video-studio .studio-field textarea, .video-studio .studio-field select { width:100%; min-width:0; padding:10px; border:1px solid #40506a; border-radius:9px; background:#1b293c; color:white; font:inherit; }
+.video-studio .studio-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.video-studio .creator-status { color:#aebbd0; font-size:12px; line-height:1.5; margin-top:10px; }
+.video-studio .creator-output { white-space:pre-wrap; overflow-wrap:anywhere; max-height:520px; overflow:auto; margin-top:10px; padding:12px; border-radius:10px; background:#101827; color:#edf2fa; font-size:13px; line-height:1.6; }
+.video-studio .creator-copy { margin-top:9px; background:#087f8c; }
+@media(max-width:650px) { .video-studio { margin:10px 12px 0; } .video-studio .studio-grid { grid-template-columns:1fr; } }
