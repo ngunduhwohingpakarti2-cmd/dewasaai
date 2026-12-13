@@ -669,3 +669,268 @@ videoCopyBtn.addEventListener("click", async () => {
     }
   });
 })();
+
+
+/* Stage 4: local browser video assembly. No cloud generation or upload. */
+(() => {
+  const scenesRoot = document.querySelector("#productionScenes");
+  if (!scenesRoot) return;
+  const addBtn = document.querySelector("#addSceneBtn");
+  const renderBtn = document.querySelector("#renderVideoBtn");
+  const status = document.querySelector("#productionStatus");
+  const progress = document.querySelector("#productionProgress");
+  const preview = document.querySelector("#productionPreview");
+  const download = document.querySelector("#productionDownload");
+  const audioInput = document.querySelector("#productionAudio");
+  const ratioSelect = document.querySelector("#productionRatio");
+  let scenes = [];
+  let sceneCounter = 0;
+  let outputUrl = null;
+  let rendering = false;
+
+  const makeScene = () => {
+    const id = ++sceneCounter;
+    const scene = { id, file: null, image: null, caption: "", seconds: 4 };
+    scenes.push(scene);
+    const card = document.createElement("article");
+    card.className = "production-scene";
+    card.dataset.sceneId = String(id);
+    const heading = document.createElement("div");
+    heading.className = "production-scene-heading";
+    const title = document.createElement("b");
+    title.textContent = "Adegan " + id;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-scene";
+    remove.textContent = "Hapus";
+    remove.addEventListener("click", () => {
+      scenes = scenes.filter(item => item.id !== id);
+      card.remove();
+      updateSceneTitles();
+    });
+    heading.append(title, remove);
+
+    const imageLabel = document.createElement("label");
+    imageLabel.className = "studio-field";
+    imageLabel.textContent = "Gambar adegan";
+    const file = document.createElement("input");
+    file.type = "file";
+    file.accept = "image/*";
+    file.addEventListener("change", () => {
+      const selected = file.files && file.files[0];
+      if (!selected) return;
+      const item = scenes.find(entry => entry.id === id);
+      if (!item) return;
+      if (item.image) URL.revokeObjectURL(item.image.src);
+      item.file = selected;
+      const image = new Image();
+      image.onload = () => { item.image = image; status.textContent = "Gambar adegan " + id + " siap."; };
+      image.onerror = () => { status.textContent = "Gambar adegan " + id + " tidak dapat dibaca."; };
+      image.src = URL.createObjectURL(selected);
+    });
+    imageLabel.append(file);
+
+    const captionLabel = document.createElement("label");
+    captionLabel.className = "studio-field";
+    captionLabel.textContent = "Teks layar / subtitle";
+    const caption = document.createElement("textarea");
+    caption.rows = 2;
+    caption.maxLength = 240;
+    caption.placeholder = "Tulis teks singkat untuk adegan ini…";
+    caption.addEventListener("input", () => {
+      const item = scenes.find(entry => entry.id === id);
+      if (item) item.caption = caption.value;
+    });
+    captionLabel.append(caption);
+
+    const durationLabel = document.createElement("label");
+    durationLabel.className = "studio-field";
+    durationLabel.textContent = "Durasi (detik)";
+    const duration = document.createElement("input");
+    duration.type = "number";
+    duration.min = "1";
+    duration.max = "30";
+    duration.step = "1";
+    duration.value = "4";
+    duration.addEventListener("input", () => {
+      const item = scenes.find(entry => entry.id === id);
+      if (item) item.seconds = Math.max(1, Math.min(30, Number(duration.value) || 4));
+    });
+    durationLabel.append(duration);
+    card.append(heading, imageLabel, captionLabel, durationLabel);
+    scenesRoot.append(card);
+    updateSceneTitles();
+  };
+
+  function updateSceneTitles() {
+    [...scenesRoot.querySelectorAll(".production-scene")].forEach((card, index) => {
+      const title = card.querySelector(".production-scene-heading b");
+      if (title) title.textContent = "Adegan " + (index + 1);
+    });
+  }
+
+  function dimensions() {
+    const ratio = ratioSelect.value;
+    if (ratio === "square") return { width: 900, height: 900 };
+    if (ratio === "landscape") return { width: 1280, height: 720 };
+    return { width: 720, height: 1280 };
+  }
+
+  function drawCover(ctx, image, width, height) {
+    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const sw = width / scale;
+    const sh = height / scale;
+    const sx = (image.naturalWidth - sw) / 2;
+    const sy = (image.naturalHeight - sh) / 2;
+    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, width, height);
+  }
+
+  function drawCaption(ctx, text, width, height) {
+    if (!text) return;
+    const maxWidth = width * 0.84;
+    const fontSize = Math.max(25, Math.round(width * 0.047));
+    ctx.font = "bold " + fontSize + "px Arial";
+    ctx.textAlign = "center";
+    const words = text.split(/\s+/);
+    const lines = [];
+    let line = "";
+    for (const word of words) {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else line = test;
+    }
+    if (line) lines.push(line);
+    const lineHeight = fontSize * 1.28;
+    const boxHeight = lines.length * lineHeight + 34;
+    const boxY = height - boxHeight - height * 0.09;
+    ctx.fillStyle = "rgba(0,0,0,.66)";
+    ctx.fillRect(width * 0.06, boxY, width * 0.88, boxHeight);
+    ctx.fillStyle = "#ffffff";
+    lines.forEach((value, index) => ctx.fillText(value, width / 2, boxY + 22 + fontSize + index * lineHeight, maxWidth));
+  }
+
+  async function render() {
+    if (rendering) return;
+    const ready = scenes.filter(scene => scene.image && scene.image.complete && scene.image.naturalWidth > 0);
+    if (!ready.length) {
+      status.textContent = "Pilih gambar untuk minimal satu adegan terlebih dahulu.";
+      return;
+    }
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      status.textContent = "Browser ini belum mendukung perekaman canvas. Coba Chrome versi terbaru.";
+      return;
+    }
+    const totalSeconds = ready.reduce((sum, scene) => sum + Math.max(1, Math.min(30, Number(scene.seconds) || 4)), 0);
+    if (totalSeconds > 300) {
+      status.textContent = "Durasi total maksimal 5 menit untuk menjaga kinerja perangkat.";
+      return;
+    }
+    rendering = true;
+    renderBtn.disabled = true;
+    addBtn.disabled = true;
+    progress.hidden = false;
+    progress.value = 0;
+    preview.hidden = true;
+    download.hidden = true;
+    status.textContent = "Menyiapkan video…";
+    let audioContext = null;
+    let audioSource = null;
+    try {
+      const size = dimensions();
+      const canvas = document.createElement("canvas");
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const stream = canvas.captureStream(30);
+      let audioBuffer = null;
+      if (audioInput.files && audioInput.files[0]) {
+        try {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          const buffer = await audioInput.files[0].arrayBuffer();
+          audioBuffer = await audioContext.decodeAudioData(buffer);
+          const destination = audioContext.createMediaStreamDestination();
+          audioSource = audioContext.createBufferSource();
+          audioSource.buffer = audioBuffer;
+          audioSource.connect(destination);
+          destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+        } catch (audioError) {
+          status.textContent = "Audio tidak dapat dibaca; video akan dirender tanpa narasi.";
+          if (audioContext) { await audioContext.close().catch(() => {}); audioContext = null; }
+        }
+      }
+
+      const types = [
+        "video/mp4;codecs=avc1.42E01E",
+        "video/mp4",
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm"
+      ];
+      const mimeType = types.find(type => MediaRecorder.isTypeSupported(type)) || "";
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      const chunks = [];
+      recorder.addEventListener("dataavailable", event => { if (event.data && event.data.size) chunks.push(event.data); });
+      const stopped = new Promise((resolve, reject) => {
+        recorder.addEventListener("stop", resolve, { once: true });
+        recorder.addEventListener("error", event => reject(event.error || new Error("Perekaman gagal.")), { once: true });
+      });
+
+      ctx.fillStyle = "#101827";
+      ctx.fillRect(0, 0, size.width, size.height);
+      recorder.start(250);
+      if (audioSource && audioContext) {
+        await audioContext.resume();
+        audioSource.start(0, 0, Math.min(audioBuffer.duration, totalSeconds));
+      }
+
+      let elapsed = 0;
+      for (let index = 0; index < ready.length; index++) {
+        const scene = ready[index];
+        const duration = Math.max(1, Math.min(30, Number(scene.seconds) || 4));
+        drawCover(ctx, scene.image, size.width, size.height);
+        drawCaption(ctx, scene.caption, size.width, size.height);
+        const start = performance.now();
+        while (performance.now() - start < duration * 1000) {
+          const passed = (performance.now() - start) / 1000;
+          progress.value = Math.min(99, Math.round(((elapsed + passed) / totalSeconds) * 100));
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        elapsed += duration;
+      }
+      recorder.stop();
+      await stopped;
+      stream.getTracks().forEach(track => track.stop());
+      if (audioContext) await audioContext.close().catch(() => {});
+      const actualType = recorder.mimeType || mimeType || "video/webm";
+      const blob = new Blob(chunks, { type: actualType });
+      if (!blob.size) throw new Error("Hasil video kosong. Coba kurangi resolusi atau jumlah adegan.");
+      if (outputUrl) URL.revokeObjectURL(outputUrl);
+      outputUrl = URL.createObjectURL(blob);
+      preview.src = outputUrl;
+      preview.hidden = false;
+      const extension = actualType.includes("mp4") ? "mp4" : "webm";
+      download.href = outputUrl;
+      download.download = "dewasaai-video." + extension;
+      download.textContent = "⬇ Unduh Video " + extension.toUpperCase();
+      download.hidden = false;
+      progress.value = 100;
+      status.textContent = "Selesai: " + extension.toUpperCase() + " · " + Math.round(blob.size / 1024 / 1024 * 10) / 10 + " MB · " + totalSeconds + " detik.";
+    } catch (error) {
+      status.textContent = "Render gagal: " + (error.message || "Periksa dukungan browser dan ruang perangkat.");
+      if (audioSource) { try { audioSource.stop(); } catch {} }
+      if (audioContext) await audioContext.close().catch(() => {});
+    } finally {
+      rendering = false;
+      renderBtn.disabled = false;
+      addBtn.disabled = false;
+    }
+  }
+
+  addBtn.addEventListener("click", makeScene);
+  renderBtn.addEventListener("click", render);
+  makeScene();
+  makeScene();
+  makeScene();
+})();
