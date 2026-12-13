@@ -65,7 +65,8 @@ async function refreshStatus() {
 }
 
 function updateSendButton() {
-  sendBtn.disabled = !input.value.trim() || sending;
+  // Tombol tetap bisa ditekan; validasi pesan kosong dilakukan di fungsi send().
+  sendBtn.disabled = sending;
 }
 
 async function send(text) {
