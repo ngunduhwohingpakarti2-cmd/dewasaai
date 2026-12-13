@@ -168,3 +168,7 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 
 #chatForm .chat-upload-row { display:flex!important; visibility:visible!important; opacity:1!important; flex-wrap:wrap; align-items:center; gap:9px; margin:10px 0!important; }
 #chatForm #chatPhotoBtn { display:inline-flex!important; visibility:visible!important; opacity:1!important; min-height:44px; align-items:center; justify-content:center; }
+
+/* Native Android file picker: the real input covers the visible label. */
+#chatForm .chat-photo-picker { position:relative; overflow:hidden; min-height:44px; align-items:center; justify-content:center; cursor:pointer; }
+#chatForm #chatPhotoFile { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:100px; }
