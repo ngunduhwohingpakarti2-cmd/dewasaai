@@ -818,6 +818,7 @@ videoCopyBtn.addEventListener("click", async () => {
     caption.rows = 2;
     caption.maxLength = 240;
     caption.placeholder = "Tulis teks singkat untuk adegan ini…";
+    caption.value = scene.caption;
     caption.addEventListener("input", () => {
       const item = scenes.find(entry => entry.id === id);
       if (item) item.caption = caption.value;
@@ -832,7 +833,7 @@ videoCopyBtn.addEventListener("click", async () => {
     duration.min = "1";
     duration.max = "30";
     duration.step = "1";
-    duration.value = "4";
+    duration.value = String(scene.seconds);
     duration.addEventListener("input", () => {
       const item = scenes.find(entry => entry.id === id);
       if (item) item.seconds = Math.max(1, Math.min(30, Number(duration.value) || 4));
