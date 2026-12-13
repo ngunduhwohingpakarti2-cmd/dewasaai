@@ -771,7 +771,7 @@ videoCopyBtn.addEventListener("click", async () => {
 
   const makeScene = (seed = {}) => {
     const id = ++sceneCounter;
-    const scene = { id, file: null, image: null, caption: String(seed.caption || ""), seconds: Math.max(1, Math.min(30, Number(seed.seconds) || 4)) };
+    const scene = { id, draftId: seed.draftId || null, file: null, image: null, caption: String(seed.caption || ""), narration: String(seed.narration || seed.caption || ""), seconds: Math.max(1, Math.min(30, Number(seed.seconds) || 4)) };
     scenes.push(scene);
     const card = document.createElement("article");
     card.className = "production-scene";
@@ -1088,7 +1088,10 @@ videoCopyBtn.addEventListener("click", async () => {
       const narration = document.createElement("textarea");
       narration.rows = 3;
       narration.value = scene.narration;
-      narration.addEventListener("input", () => scene.narration = narration.value);
+      narration.addEventListener("input", () => {
+        scene.narration = narration.value;
+        window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", { detail: { draftId: scene.draftId, narration: scene.narration, caption: scene.narration } }));
+      });
       narrationLabel.append(narration);
       const promptLabel = document.createElement("label");
       promptLabel.textContent = "Panduan gambar (opsional)";
@@ -1166,7 +1169,7 @@ videoCopyBtn.addEventListener("click", async () => {
       const parsed = JSON.parse(cleaned);
       if (!Array.isArray(parsed.scenes) || !parsed.scenes.length) throw new Error("Daftar adegan kosong.");
       drafts = parsed.scenes.slice(0,8).map(scene => ({
-        narration: String(scene.narration || scene.caption || "").slice(0,1200),
+        draftId: "ai-scene-" + Date.now() + "-" + Math.random().toString(36).slice(2,8),\n        narration: String(scene.narration || scene.caption || "").slice(0,1200),
         visualPrompt: String(scene.visualPrompt || "").slice(0,1000),
         caption: String(scene.caption || "").slice(0,240),
         seconds: Math.max(2,Math.min(30,Number(scene.seconds)||5)),
