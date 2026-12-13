@@ -451,7 +451,6 @@ imageBtn.addEventListener("click", () => runImageAction("generate"));
 
 editBtn.addEventListener("click", () => runImageAction("edit"));
 
-chatPhotoBtn.addEventListener("click", () => chatPhotoFile.click());
 chatPhotoFile.addEventListener("change", async () => {
   const file = chatPhotoFile.files?.[0];
   if (!file) return;
