@@ -872,12 +872,17 @@ videoCopyBtn.addEventListener("click", async () => {
     return { width: 720, height: 1280 };
   }
 
-  function drawCover(ctx, image, width, height) {
-    const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
-    const sw = width / scale;
-    const sh = height / scale;
-    const sx = (image.naturalWidth - sw) / 2;
-    const sy = (image.naturalHeight - sh) / 2;
+  function drawCover(ctx, image, width, height, progress = 0) {
+    // Ken Burns motion: gently zoom and pan a still photo during each scene.
+    const p = Math.max(0, Math.min(1, progress));
+    const baseScale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const zoom = 1.035 + p * 0.075;
+    const sw = width / (baseScale * zoom);
+    const sh = height / (baseScale * zoom);
+    const travelX = Math.max(0, image.naturalWidth - sw);
+    const travelY = Math.max(0, image.naturalHeight - sh);
+    const sx = travelX * (0.25 + p * 0.5);
+    const sy = travelY * (0.35 + p * 0.3);
     ctx.drawImage(image, sx, sy, sw, sh, 0, 0, width, height);
   }
 
@@ -918,7 +923,7 @@ videoCopyBtn.addEventListener("click", async () => {
       status.textContent = "Browser ini belum mendukung perekaman canvas. Coba Chrome versi terbaru.";
       return;
     }
-    const totalSeconds = ready.reduce((sum, scene) => sum + Math.max(1, Math.min(30, Number(scene.seconds) || 4)), 0);
+    let totalSeconds = ready.reduce((sum, scene) => sum + Math.max(1, Math.min(30, Number(scene.seconds) || 4)), 0);
     if (totalSeconds > 300) {
       status.textContent = "Durasi total maksimal 5 menit untuk menjaga kinerja perangkat.";
       return;
@@ -981,15 +986,28 @@ videoCopyBtn.addEventListener("click", async () => {
         audioSource.start(0, 0, Math.min(audioBuffer.duration, totalSeconds));
       }
 
+      // When narration is present, distribute scene durations by narration length
+      // so each subtitle/visual scene follows its matching spoken section.
+      const sceneWeights = ready.map(scene => Math.max(1, String(scene.narration || scene.caption || "").trim().length));
+      if (audioBuffer && sceneWeights.some(weight => weight > 1)) {
+        const weightTotal = sceneWeights.reduce((sum, weight) => sum + weight, 0);
+        totalSeconds = Math.min(300, audioBuffer.duration);
+        ready.forEach((scene, index) => {
+          scene.renderSeconds = totalSeconds * sceneWeights[index] / weightTotal;
+        });
+      } else {
+        ready.forEach(scene => scene.renderSeconds = Math.max(1, Math.min(30, Number(scene.seconds) || 4)));
+      }
       let elapsed = 0;
       for (let index = 0; index < ready.length; index++) {
         const scene = ready[index];
-        const duration = Math.max(1, Math.min(30, Number(scene.seconds) || 4));
-        drawCover(ctx, scene.image, size.width, size.height);
-        drawCaption(ctx, scene.caption, size.width, size.height);
+        const duration = scene.renderSeconds;
         const start = performance.now();
         while (performance.now() - start < duration * 1000) {
           const passed = (performance.now() - start) / 1000;
+          const motion = passed / duration;
+          drawCover(ctx, scene.image, size.width, size.height, motion);
+          drawCaption(ctx, scene.caption || scene.narration, size.width, size.height);
           progress.value = Math.min(99, Math.round(((elapsed + passed) / totalSeconds) * 100));
           await new Promise(resolve => requestAnimationFrame(resolve));
         }
