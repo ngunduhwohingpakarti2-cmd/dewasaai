@@ -1,11 +1,8 @@
-const MODEL = "@cf/black-forest-labs/flux-2-dev";
+const MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
 const IMAGE_WIDTH = 1024;
 const IMAGE_HEIGHT = 768;
-// FLUX.2 [dev] supports more steps for higher detail.
-// 12 steps is a compromise between quality, speed, and the free daily allocation.
-const IMAGE_STEPS = 12;
 
 function cors() {
   return {
@@ -40,11 +37,12 @@ export default {
         service: "DewasaAI Image API",
         status: "ready",
         model: MODEL,
-        image: { width: IMAGE_WIDTH, height: IMAGE_HEIGHT, steps: IMAGE_STEPS },
+        image: { width: IMAGE_WIDTH, height: IMAGE_HEIGHT, steps: 4 },
         freeTier: {
           plan: "Workers Free",
           dailyNeurons: 10000,
-          note: "Actual image count depends on image dimensions and inference usage."
+          estimatedImagesPerDay: 50,
+          note: "Estimate based on 1024x768 output; actual usage may vary."
         },
         usage: "POST JSON { prompt: string }"
       });
@@ -69,22 +67,17 @@ export default {
         return json({ error: `Prompt maksimal ${MAX_PROMPT_LENGTH} karakter.` }, 400);
       }
 
-      // FLUX.2 [dev] requires multipart form data, including text-only requests.
+      // FLUX.2 Klein 4B requires multipart form data and uses a fixed 4-step process.
       const form = new FormData();
       form.set("prompt", prompt);
-      form.set("steps", String(IMAGE_STEPS));
       form.set("width", String(IMAGE_WIDTH));
       form.set("height", String(IMAGE_HEIGHT));
 
-      const multipartRequest = new Request("https://dewasaai-image.invalid/generate", {
-        method: "POST",
-        body: form
-      });
-      const contentType = multipartRequest.headers.get("content-type");
+      const formResponse = new Response(form);
       const result = await env.AI.run(MODEL, {
         multipart: {
-          body: multipartRequest.body,
-          contentType
+          body: formResponse.body,
+          contentType: formResponse.headers.get("content-type")
         }
       });
 
