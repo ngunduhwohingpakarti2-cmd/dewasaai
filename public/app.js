@@ -1071,15 +1071,18 @@ videoCopyBtn.addEventListener("click", async () => {
     status.textContent = "Naskah dan durasi adegan otomatis masuk dari Tahap 5. Pilih gambar untuk tiap adegan.";
   });
   window.addEventListener("dewasaai:update-production-scene", event => syncProductionScene(event.detail || {}));
-  generateAudioBtn?.addEventListener("click", async () => {
-    const narration = scenes.filter(scene => scene.image && scene.image.complete && scene.image.naturalWidth > 0).map((scene, index) => {
-      const line = String(scene.caption || "").trim();
+  let audioBusy = false;
+  async function createProductionAudio(sourceText) {
+    const narration = String(sourceText || scenes.map((scene, index) => {
+      const line = String(scene.narration || scene.caption || "").trim();
       return line ? "Adegan " + (index + 1) + ". " + line : "";
-    }).filter(Boolean).join("\n\n");
-    if (!narration) { status.textContent = "Belum ada teks narasi. Isi teks layar/subtitle pada adegan terlebih dahulu."; return; }
-    if (narration.length > 6000) { status.textContent = "Narasi lebih dari 6.000 karakter. Ringkas teks tiap adegan terlebih dahulu."; return; }
-    generateAudioBtn.disabled = true;
-    status.textContent = "Membuat audio narasi gratis… tunggu sebentar.";
+    }).filter(Boolean).join("\n\n")).trim();
+    if (!narration) { status.textContent = "Belum ada narasi dari Tahap 5."; return; }
+    if (narration.length > 6000) { status.textContent = "Narasi lebih dari 6.000 karakter. Ringkas naskah terlebih dahulu."; return; }
+    if (audioBusy) return;
+    audioBusy = true;
+    if (generateAudioBtn) generateAudioBtn.disabled = true;
+    status.textContent = "Membuat audio narasi dari Tahap 5…";
     try {
       const response = await fetch("/api/tts", {
         method: "POST",
@@ -1097,10 +1100,17 @@ videoCopyBtn.addEventListener("click", async () => {
       const transfer = new DataTransfer();
       transfer.items.add(file);
       audioInput.files = transfer.files;
-      status.textContent = "Audio narasi berhasil dibuat dan otomatis dipasang. Klik Render Video untuk menyatukannya.";
+      status.textContent = "Audio narasi dari Tahap 5 berhasil masuk ke Studio Produksi. Klik Render Video untuk menyatukannya.";
     } catch (error) {
-      status.textContent = "Audio belum berhasil dibuat: " + (error.message || "Periksa koneksi atau kuota gratis.");
-    } finally { generateAudioBtn.disabled = false; }
+      status.textContent = "Narasi sudah masuk, tetapi audio belum berhasil dibuat: " + (error.message || "Periksa koneksi atau kuota gratis.");
+    } finally {
+      audioBusy = false;
+      if (generateAudioBtn) generateAudioBtn.disabled = false;
+    }
+  }
+  generateAudioBtn?.addEventListener("click", () => createProductionAudio()); 
+  window.addEventListener("dewasaai:generate-production-audio", event => {
+    createProductionAudio(event.detail?.text || "");
   });
   addBtn.addEventListener("click", makeScene);
   renderBtn.addEventListener("click", render);
@@ -1236,6 +1246,12 @@ videoCopyBtn.addEventListener("click", async () => {
           narration: scene.narration || "", seconds: scene.seconds
         }}));
       });
+      // Automatically synthesize all Stage 5 narration and attach the WAV in Stage 4.
+      const fullNarration = drafts.map((scene, index) => {
+        const line = String(scene.narration || scene.caption || "").trim();
+        return line ? "Adegan " + (index + 1) + ". " + line : "";
+      }).filter(Boolean).join("\n\n");
+      window.dispatchEvent(new CustomEvent("dewasaai:generate-production-audio", { detail: { text: fullNarration } }));
       const productionStudio = document.querySelector(".production-studio");
       if (productionStudio) productionStudio.scrollIntoView({ behavior: "smooth", block: "start" });
       status.textContent = drafts.length + " adegan dan narasinya otomatis masuk ke Timeline Studio Produksi. Sekarang tambahkan gambar pada tiap adegan di timeline sebelum render.";
