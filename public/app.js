@@ -289,14 +289,28 @@ async function runImageAction(mode) {
       payload.imageMimeType = reference.mimeType || "image/jpeg";
     }
     let blob;
-    if (useSavedCharacter) {
-      // Character mode must use a genuine image-to-image model directly.
-      // Do not let the text-first Cloudflare endpoint silently replace the face.
-      resultBox.textContent = "Mengirim foto Karakter Saya ke Nano Banana untuk menjaga identitas…";
+    if (requestMode === "generate" && !useSavedCharacter) {
+      resultBox.textContent = "Menghubungi fal FLUX Schnell…";
+      const response = await fetch("/api/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: payload.prompt }),
+        signal: AbortSignal.timeout(60000)
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Server fal merespons kode ${response.status}.`);
+      }
+      blob = await response.blob();
+    } else if (useSavedCharacter) {
+      // Character-reference generation still uses the legacy image-edit provider;
+      // FLUX Schnell text-to-image does not preserve an uploaded person's identity.
+      resultBox.textContent = "Mode Karakter Saya memerlukan foto referensi dan provider image-to-image.";
       const puterResult = await generateWithPuter(payload.prompt, reference);
       blob = puterResult.blob;
       if (!blob && puterResult.imageUrl) window.__dewasaaiPuterImageUrl = puterResult.imageUrl;
     } else {
+      // Existing image-edit route is retained separately from fal text-to-image.
       const response = await fetch(IMAGE_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -305,20 +319,9 @@ async function runImageAction(mode) {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        const detail = data.error || `Worker merespons kode ${response.status}.`;
-        const quotaExhausted = /4006|used up.*(daily|free)|daily free allocation|neurons/i.test(detail);
-        if (!quotaExhausted) throw new Error(detail);
-        resultBox.textContent = "Kuota Cloudflare habis. Beralih ke Puter…";
-        try {
-          const puterResult = await generateWithPuter(payload.prompt, requestMode === "edit" ? reference : null);
-          blob = puterResult.blob;
-          if (!blob && puterResult.imageUrl) window.__dewasaaiPuterImageUrl = puterResult.imageUrl;
-        } catch (fallbackError) {
-          throw new Error("Cloudflare kehabisan kuota. Cadangan Puter gagal: " + (fallbackError.message || "Periksa akun Puter."));
-        }
-      } else {
-        blob = await response.blob();
+        throw new Error(data.error || `Worker merespons kode ${response.status}.`);
       }
+      blob = await response.blob();
     }
     const puterImageUrl = window.__dewasaaiPuterImageUrl || null;
     window.__dewasaaiPuterImageUrl = null;
