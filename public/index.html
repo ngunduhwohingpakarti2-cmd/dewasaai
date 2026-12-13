@@ -91,6 +91,27 @@
         </div>
       </section>
 
+
+      <section class="video-studio" aria-label="Studio Video Pendek">
+        <div class="studio-title"><div><b>✦ Studio Video Pendek</b><small>Ubah ide menjadi naskah siap direkam atau diedit untuk video vertikal.</small></div><span class="studio-tag">TAHAP 2</span></div>
+        <form id="videoForm" class="creator-form">
+          <label class="studio-field">Topik atau produk yang ingin dibahas<textarea id="videoTopic" rows="2" maxlength="1200" placeholder="Contoh: 3 cara merawat tanaman cabai di pot..." required></textarea></label>
+          <div class="studio-grid">
+            <label class="studio-field">Format video<select id="videoFormat"><option value="edukasi singkat">Edukasi singkat</option><option value="review produk yang jujur">Review produk jujur</option><option value="storytelling">Storytelling</option><option value="tutorial langkah demi langkah">Tutorial</option><option value="promosi halus tanpa klaim berlebihan">Promosi halus</option><option value="hiburan dan sketsa orisinal">Hiburan / sketsa</option></select></label>
+            <label class="studio-field">Durasi<select id="videoDuration"><option value="15 detik">15 detik</option><option value="30 detik" selected>30 detik</option><option value="45 detik">45 detik</option><option value="60 detik">60 detik</option><option value="90 detik">90 detik</option></select></label>
+          </div>
+          <div class="studio-grid">
+            <label class="studio-field">Gaya penyampaian<select id="videoStyle"><option value="natural, jelas, dan menarik">Natural dan jelas</option><option value="energik dan cepat">Energik dan cepat</option><option value="hangat dan personal">Hangat dan personal</option><option value="profesional dan tepercaya">Profesional</option></select></label>
+            <label class="studio-field">Audiens<input id="videoAudience" maxlength="160" placeholder="Contoh: pemula, pemilik usaha kecil"></label>
+          </div>
+          <label class="studio-field">Platform<select id="videoPlatform"><option value="TikTok, Instagram Reels, dan YouTube Shorts">TikTok + Reels + Shorts</option><option value="TikTok">TikTok</option><option value="Instagram Reels">Instagram Reels</option><option value="YouTube Shorts">YouTube Shorts</option><option value="Facebook Reels">Facebook Reels</option></select></label>
+          <button id="videoGenerateBtn" type="submit">Buat Naskah & Storyboard</button>
+        </form>
+        <div id="videoStatus" class="creator-status" aria-live="polite">Hasil berupa naskah dan panduan produksi; video final direkam atau diedit dengan aplikasi pilihanmu.</div>
+        <div id="videoOutput" class="creator-output" hidden></div>
+        <button id="videoCopyBtn" class="creator-copy" type="button" hidden>Salin Naskah Video</button>
+      </section>
+
       <section id="messages" class="messages">
         <div class="welcome">
           <div class="welcome-icon">✦</div>
@@ -114,6 +135,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-creator-studio1" defer></script>
+  <script src="/app.js?v=20261213-video-studio2" defer></script>
 </body>
 </html>
