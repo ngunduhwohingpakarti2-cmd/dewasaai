@@ -154,7 +154,7 @@ async function runImageAction(mode) {
   const resultBox = bubble("assistant", mode === "edit" ? "Sedang mengedit foto sebelumnya…" : "Sedang membuat potret…");
 
   try {
-    const payload = { prompt: mode === "edit" ? `Use image 0 as the source image. ${prompt}` : prompt, mode, aspectRatio: "portrait" };
+    const payload = { prompt: mode === "edit" ? `Edit image 0 (the uploaded reference image). Apply this requested change clearly and visibly: ${prompt}. Preserve the identity and all details that are not part of the requested change. Do not merely reproduce the original image; the requested change must be noticeable.` : prompt, mode, aspectRatio: "portrait" };
     if (mode === "edit") {
       payload.imageBase64 = lastImageBase64;
       payload.imageMimeType = lastImageMimeType;
