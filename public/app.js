@@ -549,6 +549,75 @@ const videoOutput = document.querySelector("#videoOutput");
 const videoCopyBtn = document.querySelector("#videoCopyBtn");
 const videoGenerateBtn = document.querySelector("#videoGenerateBtn");
 let latestVideoPackage = "";
+
+function buildLocalVideoPackage(topic, format, duration, style, audience, platform) {
+  const clean = value => String(value || "").trim();
+  const subject = clean(topic);
+  const target = clean(audience) || "penonton umum";
+  const length = clean(duration) || "30 detik";
+  const tone = clean(style) || "informatif";
+  const channel = clean(platform) || "media sosial";
+  const isPromo = /jual|promo|produk|jasa|diskon|affiliate|afiliasi|brand/i.test(subject);
+  const hooks = [
+    "Pernah bertanya-tanya tentang " + subject + "? Simak ini.",
+    "Sebelum mengambil keputusan soal " + subject + ", perhatikan tiga hal berikut.",
+    "Ini cara sederhana memahami " + subject + " tanpa bertele-tele."
+  ];
+  return [
+    "PAKET NASKAH VIDEO — MODE LOKAL (tanpa AI eksternal)",
+    "Topik: " + subject,
+    "Format: " + format + " | Durasi target: " + length + " | Gaya: " + tone,
+    "Audiens: " + target + " | Platform: " + channel,
+    "",
+    "A. KONSEP",
+    "Video ringkas yang memperkenalkan topik, memberi konteks, lalu menawarkan satu langkah praktis kepada " + target + ". Sudut pandang: penjelasan dasar yang jelas dan tidak membuat klaim tanpa bukti.",
+    "",
+    "B. ALTERNATIF HOOK (pilih satu)",
+    "1. " + hooks[0],
+    "2. " + hooks[1],
+    "3. " + hooks[2],
+    "",
+    "C. NASKAH VOICE-OVER",
+    "[0–3 dtk | HOOK] " + hooks[0],
+    "[3–10 dtk | KONTEKS] " + subject + " adalah topik yang perlu dipahami sesuai kebutuhan dan situasi masing-masing. Dalam video ini, kita fokus pada hal-hal utama yang sebaiknya diperhatikan.",
+    "[10–20 dtk | ISI] Pertama, tentukan tujuanmu. Kedua, periksa informasi dan sumber yang tepercaya. Ketiga, bandingkan pilihan berdasarkan kebutuhan, bukan hanya janji atau tampilan.",
+    "[20–akhir | PENUTUP] Simpan video ini sebagai pengingat. Tulis pertanyaanmu di komentar agar topik ini bisa dibahas lebih lanjut.",
+    "",
+    "D. STORYBOARD",
+    "| Waktu | Visual/aksi | Kamera | Teks layar | Audio |",
+    "|---|---|---|---|---|",
+    "| 0–3 dtk | Pembuka yang langsung menampilkan konteks topik | Close-up / potongan cepat | " + subject + " | Hook |",
+    "| 3–10 dtk | Tampilkan situasi atau masalah yang relevan | Medium shot | Kenali kebutuhan | Narasi |",
+    "| 10–20 dtk | Tiga poin muncul satu per satu dengan visual pendukung | Cut / detail shot | Tujuan • Sumber • Perbandingan | Narasi |",
+    "| 20–akhir | Ringkasan dan ajakan berdiskusi | Medium shot, tahan 1–2 dtk | Simpan & diskusikan | Musik latar berlisensi, volume rendah |",
+    "",
+    "E. DAFTAR SHOT / B-ROLL",
+    "• Presenter atau objek yang memang kamu miliki hak untuk rekam.",
+    "• Tampilan catatan/checklist buatan sendiri.",
+    "• Detail aktivitas yang relevan; hindari merekam data pribadi orang lain.",
+    "",
+    "F. ARAHAN EDITING",
+    "Gunakan subtitle yang mudah dibaca, potongan sesuai jeda kalimat, transisi sederhana, dan format vertikal 9:16 bila sesuai platform. Sesuaikan jumlah shot dengan durasi target.",
+    "",
+    "G. JUDUL, CAPTION, CTA",
+    "Judul: Hal penting yang perlu diketahui tentang " + subject,
+    "Caption: Ringkasan singkat tentang " + subject + ". Periksa sumber dan sesuaikan dengan kebutuhanmu.",
+    "CTA: Apa pertanyaanmu tentang topik ini? Tulis dengan sopan di komentar.",
+    "Hashtag: #" + subject.toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, "") + " #edukasi #tips",
+    "",
+    "H. ASET YANG DISIAPKAN",
+    "Rekaman orisinal, subtitle, dan musik/suara yang memiliki izin penggunaan.",
+    "",
+    "I. CHECKLIST SEBELUM TERBIT",
+    "• Verifikasi semua fakta dan klaim dengan sumber tepercaya.",
+    "• Jangan menambahkan harga, manfaat, testimoni, atau spesifikasi yang belum diberikan.",
+    "• Pastikan izin talent, lokasi, gambar, musik, dan logo.",
+    "• " + (isPromo ? "Jika ada promosi/afiliasi, ungkapkan hubungan komersial secara jelas; jangan menjanjikan hasil." : "Jika ada sponsor atau hubungan komersial, ungkapkan secara jelas."),
+    "• Beri label konten sintetis bila diwajibkan platform.",
+    "",
+    "CATATAN: Ini draf template lokal yang dibuat tanpa layanan AI. Sesuaikan detail, contoh, dan fakta dengan materi nyata sebelum digunakan."
+  ].join("\\n");
+}
 videoForm.addEventListener("submit", async event => {
   event.preventDefault();
   const topic = document.querySelector("#videoTopic").value.trim();
@@ -584,8 +653,18 @@ videoForm.addEventListener("submit", async event => {
     videoCopyBtn.hidden = false;
     videoStatus.textContent = "Naskah siap. Tinjau akurasi, izin aset, dan disclosure sebelum merekam atau menerbitkan.";
   } catch (error) {
-    videoOutput.textContent = "Gagal membuat naskah: " + (error.message || "Periksa koneksi AI.");
-    videoStatus.textContent = "Pembuatan naskah gagal.";
+    const localDraft = buildLocalVideoPackage(
+      topic,
+      document.querySelector("#videoFormat").value,
+      document.querySelector("#videoDuration").value,
+      document.querySelector("#videoStyle").value,
+      document.querySelector("#videoAudience").value,
+      document.querySelector("#videoPlatform").value
+    );
+    latestVideoPackage = localDraft;
+    videoOutput.textContent = localDraft;
+    videoCopyBtn.hidden = false;
+    videoStatus.textContent = "Gemini sedang sibuk/gagal dihubungi. Naskah cadangan lokal berhasil dibuat tanpa API atau biaya tambahan; periksa dan lengkapi fakta sebelum digunakan.";
   } finally {
     videoGenerateBtn.disabled = false;
   }
