@@ -134,24 +134,11 @@ async function generateImage(text) {
   const resultBox = bubble("assistant", "Sedang membuat gambar. Mohon tunggu…");
 
   try {
-    resultBox.textContent = "Sedang memahami perintah dan konteks percakapan…";
-
-    const promptResponse = await fetch("/api/image-prompt", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, messages: history.slice(-8) }),
-      signal: AbortSignal.timeout(35000)
-    });
-    const promptData = await promptResponse.json().catch(() => ({}));
-    if (!promptResponse.ok || !promptData.prompt) {
-      throw new Error(promptData.error || "Gagal memahami perintah gambar.");
-    }
-
-    resultBox.textContent = "Deskripsi siap. Sedang membuat gambar…";
+    resultBox.textContent = "Sedang mengirim perintah langsung ke mesin gambar…";
     const response = await fetch(IMAGE_API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: promptData.prompt }),
+      body: JSON.stringify({ prompt }),
       signal: AbortSignal.timeout(240000)
     });
     const data = await response.json().catch(() => ({}));
