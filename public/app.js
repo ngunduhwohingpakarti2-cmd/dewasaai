@@ -32,6 +32,7 @@ let history = [];
 let sending = false;
 let generatingImage = false;
 let lastImageBase64 = null;
+let attachedChatPhoto = null;
 let lastImageMimeType = "image/jpeg";
 let pendingCharacter = null;
 let savedCharacter = loadSavedCharacter();
@@ -172,15 +173,21 @@ function updateButtons() {
 
 async function send(text) {
   const message = String(text || "").trim();
-  if (!message || sending) return;
+  if ((!message && !attachedChatPhoto) || sending) return;
 
   sending = true;
   updateButtons();
 
   let waiting = null;
   try {
-    history.push({ role: "user", content: message });
-    bubble("user", message);
+    const photoToSend = attachedChatPhoto;
+    const visibleMessage = message || "Tolong lihat dan jelaskan foto ini.";
+    const userContent = photoToSend ? [
+      { type: "text", text: visibleMessage },
+      { type: "image_url", image_url: { url: "data:" + photoToSend.mimeType + ";base64," + photoToSend.base64 } }
+    ] : visibleMessage;
+    history.push({ role: "user", content: userContent });
+    bubble("user", visibleMessage + (photoToSend ? "  📷 Foto terlampir" : ""));
 
     input.value = "";
     input.style.height = "auto";
@@ -201,6 +208,10 @@ async function send(text) {
 
     waiting.textContent = data.reply;
     history.push({ role: "assistant", content: data.reply });
+    if (photoToSend) {
+      attachedChatPhoto = null;
+      chatPhotoStatus.textContent = "Foto berhasil dikirim. Referensi karakter tetap tersimpan di perangkat.";
+    }
 
   } catch (error) {
     const message = error.name === "TimeoutError" || error.name === "AbortError"
@@ -500,6 +511,7 @@ chatPhotoFile.addEventListener("change", async () => {
     const ref = await blobToReference(file);
     lastImageBase64 = ref.base64;
     lastImageMimeType = ref.mimeType;
+    attachedChatPhoto = { ...ref };
     pendingCharacter = { ...ref, name: characterName.value.trim() || "Karakter Saya" };
     // Automatically persist the uploaded reference on this device.
     const record = { ...pendingCharacter };
@@ -519,6 +531,7 @@ chatPhotoFile.addEventListener("change", async () => {
     remove.textContent = "Hapus foto";
     remove.addEventListener("click", () => {
       lastImageBase64 = null;
+      attachedChatPhoto = null;
       pendingCharacter = null;
       savedCharacter = null;
       try { localStorage.removeItem("dewasaai-character"); } catch {}
@@ -531,7 +544,7 @@ chatPhotoFile.addEventListener("change", async () => {
     });
     chatPhotoPreview.append(img, remove);
     chatPhotoPreview.hidden = false;
-    if (savedCharacter) chatPhotoStatus.textContent = "Foto referensi tersimpan otomatis di perangkat. Tetap tersedia setelah muat ulang.";
+    if (savedCharacter) chatPhotoStatus.textContent = "Foto siap dikirim bersama pesan. Referensi karakter juga tersimpan di perangkat.";
     updateButtons();
     renderCharacter();
   } catch (error) {
