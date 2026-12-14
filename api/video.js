@@ -39,10 +39,10 @@ export default async function handler(req, res) {
         mode,
         seconds,
         size: "720P",
-        aspect_ratio: aspectRatio,
+        ...(mode === "text" ? { aspect_ratio: aspectRatio } : {}),
         n: 1
       };
-      if (mode === "img2video") requestBody.first_frame = firstFrame;
+      if (mode === "keyframe") requestBody.first_frame = firstFrame;
       const upstream = await fetch(BASE_URL + "/v1/videos", {
         method: "POST",
         headers: {
