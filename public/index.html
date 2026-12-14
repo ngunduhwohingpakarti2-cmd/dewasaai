@@ -17,10 +17,10 @@
       <h1>Ruang untuk berpikir lebih luas.</h1>
       <p>Aplikasi ini ditujukan khusus untuk orang berusia 18 tahun ke atas. Gunakan secara matang dan bertanggung jawab.</p>
       <label class="check">
-        <input id="ageCheck" type="checkbox" onchange="document.getElementById('enterBtn').disabled = !this.checked">
+        <input id="ageCheck" type="checkbox" >
         Saya berusia 18 tahun atau lebih.
       </label>
-      <button id="enterBtn" type="button">Masuk ke DewasaAI</button>
+      <button id="enterBtn" type="button" onclick="if(!document.getElementById('ageCheck').checked){alert('Centang konfirmasi usia 18+ terlebih dahulu.');return false;}try{localStorage.setItem('dewasaai-adult','yes');}catch(e){}document.getElementById('ageGate').style.display='none';document.querySelector('.app').style.display='flex';">Masuk ke DewasaAI</button>
       <small>Konfirmasi ini hanya penyaringan awal usia.</small>
     </div>
   </div>
@@ -212,6 +212,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261213-session-gate-fix1" defer></script>
+  <script src="/app.js?v=20261214-age-button-direct1" defer></script>
 </body>
 </html>
