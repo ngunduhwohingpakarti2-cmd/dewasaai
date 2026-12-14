@@ -26,7 +26,8 @@ export default async function handler(req, res) {
     if (!allowedSeconds.has(seconds)) return res.status(400).json({ error: "Durasi video tidak valid." });
     const allowedRatios = new Set(["9:16", "16:9", "1:1", "3:4"]);
     const aspectRatio = allowedRatios.has(body.aspect_ratio) ? body.aspect_ratio : "9:16";
-    // Agnes Video 2.5 current API uses "keyframe" for image-guided motion.\n    // The browser still calls this img2video for compatibility with the UI.\n    const mode = body.mode === "img2video" ? "img2video" : "text";
+    // Use img2video for image-guided motion and text for text-only generation.
+    const mode = body.mode === "img2video" ? "img2video" : "text";
     const firstFrame = typeof body.first_frame === "string" ? body.first_frame : "";
     if (mode === "img2video" && (!firstFrame.startsWith("data:image/") || firstFrame.length > 5_500_000)) {
       return res.status(400).json({ error: "Foto referensi tidak valid atau terlalu besar (maksimal sekitar 4 MB)."});
