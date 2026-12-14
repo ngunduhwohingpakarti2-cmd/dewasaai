@@ -1793,35 +1793,53 @@ videoCopyBtn.addEventListener("click", async () => {
           reader.readAsDataURL(selectedPhoto);
         });
       }
-      for (let queueAttempt = 0; queueAttempt < (selectedPhoto ? 1 : 4); queueAttempt++) {
-        try {
-          created = await request("/api/video", {
-            method: "POST",
-            body: JSON.stringify({
-              prompt: text,
-              seconds: seconds.value,
-              aspect_ratio: ratio.value,
-              ...(selectedPhoto ? { mode: "img2video", first_frame: firstFrame } : {})
-            })
-          });
-          break;
-        } catch (submitError) {
-          const detail = String(submitError.message || "");
-          const isQueueFull = /queue[_ ]full|video queue is full/i.test(detail);
-          if (selectedPhoto) throw new Error("Animasi dari foto gagal; tidak dialihkan ke text-to-video agar foto referensimu tidak diabaikan. " + detail);
-          if (!isQueueFull || queueAttempt === 3) {
-            if (isQueueFull) {
-              status.textContent = "Antrean Agnes penuh. Beralih ke cadangan video teks animasi JSON2Video…";
-              created = await request("/api/video-text", { method: "POST", body: JSON.stringify({ prompt: text, seconds: seconds.value, aspect_ratio: ratio.value }) });
-              fallbackUsed = true;
-              break;
-            }
-            throw submitError;
-          }
-          const delayMs = 20000 * (queueAttempt + 1);
-          status.textContent = "Antrean Agnes sedang penuh. Mencoba ulang otomatis dalam " + Math.round(delayMs / 1000) + " detik (" + (queueAttempt + 1) + "/3)…";
-          await wait(delayMs);
+      try {
+        created = await request("/api/video", {
+          method: "POST",
+          body: JSON.stringify({
+            prompt: text,
+            seconds: seconds.value,
+            aspect_ratio: ratio.value,
+            ...(selectedPhoto ? { mode: "img2video", first_frame: firstFrame } : {})
+          })
+        });
+      } catch (submitError) {
+        const detail = String(submitError.message || "");
+        const isQueueFull = /queue[_ ]full|video queue is full|antrean.*penuh/i.test(detail);
+        if (!isQueueFull) throw submitError;
+
+        // Do not spend minutes retrying a full queue or silently call a paid API.
+        // Offer direct public alternatives instead; uploads remain a deliberate user action.
+        progress.hidden = true;
+        status.replaceChildren();
+        const note = document.createElement("p");
+        note.textContent = selectedPhoto
+          ? "Antrean Agnes penuh. Agar tidak menunggu dan tidak mengirim foto tanpa izin, pilih layanan alternatif berikut dan unggah foto serta audio secara manual:"
+          : "Antrean Agnes penuh. Agar tidak menunggu dan tidak mengaktifkan layanan berbayar, coba generator video teks alternatif berikut:";
+        status.append(note);
+        const links = selectedPhoto
+          ? [
+              ["OmniAvatar — gerakan wajah dan tubuh dari foto + audio", "https://wan2.video/OmniAvatar"],
+              ["SadTalker — gerakan wajah/kepala dari foto + audio", "https://huggingface.co/spaces/henrybit/SadTalker-Demo"]
+            ]
+          : [
+              ["Wan 2.2 — demo video dari teks", "https://wan2.video/wan2-2-free"],
+              ["Wan 2.2 S2V — demo avatar dari foto + audio", "https://wan2.video/wan2.2-s2v"]
+            ];
+        for (const [label, href] of links) {
+          const link = document.createElement("a");
+          link.href = href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = label;
+          link.style.display = "block";
+          link.style.margin = "8px 0";
+          status.append(link);
         }
+        const caution = document.createElement("small");
+        caution.textContent = "Catatan: layanan publik dapat memiliki antrean/kuota. Foto dan audio akan dikirim ke penyedia tersebut hanya jika kamu sendiri mengunggahnya di sana. OmniAvatar lebih sesuai untuk gerakan tubuh; SadTalker terutama menggerakkan wajah dan kepala.";
+        status.append(caution);
+        return;
       }
       const videoId = created.project || created.video_id || created.id || created.data?.video_id || created.data?.id;
       if (!videoId) throw new Error("Agnes tidak mengembalikan ID tugas video.");
