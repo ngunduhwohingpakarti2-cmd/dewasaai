@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     process.env.API_BASE_URL ||
     "https://generativelanguage.googleapis.com/v1beta/openai"
   ).replace(/\/$/, "");
-  const MODEL = "gemini-3.5-flash-lite";
+  // Respect the model already configured in Vercel; fall back to the current stable Flash model.\n  const MODEL = process.env.MODEL || "gemini-3.8-flash";
 
   if (!API_KEY || !MODEL) {
     return res.status(503).json({
@@ -80,8 +80,11 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       const detail = data.error?.message || data.message || rawBody.slice(0, 500);
-      return res.status(502).json({
-        error: `Gemini HTTP ${response.status}: ${detail || "Penyedia AI menolak permintaan."}`
+      const upstreamStatus = [429, 500, 502, 503, 504].includes(response.status) ? 503 : 502;
+      return res.status(upstreamStatus).json({
+        error: response.status === 503
+          ? "Layanan Gemini sedang sibuk (503). Coba lagi beberapa saat; naskah Anda tidak hilang."
+          : `Gemini HTTP ${response.status}: ${detail || "Penyedia AI menolak permintaan."}`
       });
     }
 
