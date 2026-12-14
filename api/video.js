@@ -21,9 +21,14 @@ export default async function handler(req, res) {
     if (prompt.length < 8 || prompt.length > 3000) {
       return res.status(400).json({ error: "Deskripsi video wajib 8–3000 karakter." });
     }
-    const allowedSeconds = new Set(["4", "5", "6", "8", "10", "12"]);
-    const seconds = String(body.seconds || "5");
-    if (!allowedSeconds.has(seconds)) return res.status(400).json({ error: "Durasi video tidak valid." });
+    // Agnes accepts only these clip lengths. Automatically select the nearest
+    // supported duration instead of rejecting user-entered values such as 15 seconds.
+    const allowedSeconds = [4, 5, 6, 8, 10, 12];
+    const requestedSeconds = Number(body.seconds);
+    const requestedDuration = Number.isFinite(requestedSeconds) && requestedSeconds > 0
+      ? Math.max(4, Math.min(12, requestedSeconds)) : 5;
+    const seconds = String(allowedSeconds.reduce((best, value) =>
+      Math.abs(value - requestedDuration) < Math.abs(best - requestedDuration) ? value : best, allowedSeconds[0]));
     const allowedRatios = new Set(["9:16", "16:9", "1:1", "3:4"]);
     const aspectRatio = allowedRatios.has(body.aspect_ratio) ? body.aspect_ratio : "9:16";
     // Use img2video for image-guided motion and text for text-only generation.
