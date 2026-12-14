@@ -94,8 +94,11 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    return res.status(500).json({
-      error: error.message || "Permintaan tidak dapat diproses."
+    const timedOut = error?.name === "TimeoutError" || /timed? ?out|timeout|aborted/i.test(error?.message || "");
+    return res.status(timedOut ? 504 : 500).json({
+      error: timedOut
+        ? "AI tidak merespons dalam 45 detik (timeout). Pesan Anda belum mendapat jawaban. Tunggu sebentar lalu kirim ulang."
+        : (error.message || "Permintaan tidak dapat diproses.")
     });
   }
 }
