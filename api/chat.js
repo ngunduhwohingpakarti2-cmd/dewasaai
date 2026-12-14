@@ -9,7 +9,8 @@ export default async function handler(req, res) {
     process.env.API_BASE_URL ||
     "https://generativelanguage.googleapis.com/v1beta/openai"
   ).replace(/\/$/, "");
-  // Respect the model already configured in Vercel; fall back to the current stable Flash model.\n  const MODEL = process.env.MODEL || "gemini-3.8-flash";
+  // Respect the model already configured in Vercel; fall back to the current stable Flash model.
+  const MODEL = process.env.MODEL || "gemini-3.8-flash";
 
   if (!API_KEY || !MODEL) {
     return res.status(503).json({
