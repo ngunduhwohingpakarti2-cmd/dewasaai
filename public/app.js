@@ -889,9 +889,16 @@ videoCopyBtn.addEventListener("click", async () => {
   let outputUrl = null;
   let rendering = false;
 
+  const automaticClipSeconds = value => {
+    const length = String(value || "").trim().length || 60;
+    const estimate = Math.max(4, Math.min(12, Math.ceil(length / 18)));
+    return [4, 5, 6, 8, 10, 12].reduce((best, option) =>
+      Math.abs(option - estimate) < Math.abs(best - estimate) ? option : best, 4);
+  };
+
   const makeScene = (seed = {}) => {
     const id = ++sceneCounter;
-    const scene = { id, draftId: seed.draftId || null, file: null, image: null, caption: String(seed.caption || ""), narration: String(seed.narration || seed.caption || ""), seconds: Math.max(1, Math.min(30, Number(seed.seconds) || 4)) };
+    const scene = { id, draftId: seed.draftId || null, file: null, image: null, caption: String(seed.caption || ""), narration: String(seed.narration || seed.caption || ""), seconds: automaticClipSeconds(seed.narration || seed.caption) };
     scenes.push(scene);
     const card = document.createElement("article");
     card.className = "production-scene";
@@ -973,7 +980,7 @@ videoCopyBtn.addEventListener("click", async () => {
         const create = await fetch("/api/video", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt, mode: "img2video", first_frame: dataUri, seconds: String(Math.max(4, Math.min(12, Number(item.seconds) || 5))), aspect_ratio: "9:16" }),
+          body: JSON.stringify({ prompt, mode: "img2video", first_frame: dataUri, seconds: String(automaticClipSeconds(item.narration || item.caption)), aspect_ratio: "9:16" }),
           signal: AbortSignal.timeout(90000)
         });
         const created = await create.json().catch(() => ({}));
@@ -1030,23 +1037,21 @@ videoCopyBtn.addEventListener("click", async () => {
     caption.value = scene.caption;
     caption.addEventListener("input", () => {
       const item = scenes.find(entry => entry.id === id);
-      if (item) item.caption = caption.value;
+      if (item) { item.caption = caption.value; item.seconds = automaticClipSeconds(item.narration || item.caption); duration.value = String(item.seconds); }
     });
     captionLabel.append(caption);
 
     const durationLabel = document.createElement("label");
     durationLabel.className = "studio-field";
-    durationLabel.textContent = "Durasi (detik)";
+    durationLabel.textContent = "Durasi klip AI (otomatis, detik)";
     const duration = document.createElement("input");
     duration.type = "number";
     duration.min = "1";
     duration.max = "30";
     duration.step = "1";
     duration.value = String(scene.seconds);
-    duration.addEventListener("input", () => {
-      const item = scenes.find(entry => entry.id === id);
-      if (item) item.seconds = Math.max(1, Math.min(30, Number(duration.value) || 4));
-    });
+    duration.readOnly = true;
+    duration.title = "Dihitung otomatis dari panjang narasi adegan."; 
     durationLabel.append(duration);
     card.append(heading, imageLabel, motionWrap, captionLabel, durationLabel);
     scenesRoot.append(card);
