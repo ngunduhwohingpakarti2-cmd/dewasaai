@@ -215,6 +215,8 @@ async function send(text) {
   }
 }
 
+window.dewasaaiSendMessage = () => send(input.value);
+
 async function blobToReference(blob) {
   const bitmap = await createImageBitmap(blob);
   const scale = Math.min(1, 511 / bitmap.width, 511 / bitmap.height);
