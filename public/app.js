@@ -443,10 +443,66 @@ creatorForm.addEventListener("submit", async event => {
   if (!topic) return;
   if (!platforms.length) { creatorStatus.textContent = "Pilih minimal satu platform."; return; }
   creatorGenerateBtn.disabled = true;
-  creatorCopyBtn.hidden = true;
+  creatorCopyBtn.hidden = false;
   creatorOutput.hidden = false;
-  creatorOutput.textContent = "Sedang menyusun paket konten…";
-  creatorStatus.textContent = "Menghubungi AI DewasaAI…";
+
+  // Build a useful starter package locally and show it immediately. The
+  // remote AI can enrich it later, but a busy provider must not leave users
+  // with an empty screen or a failed package.
+  const audience = document.querySelector("#creatorAudience").value.trim() || "penonton umum";
+  const tone = document.querySelector("#creatorTone").value;
+  const revenue = document.querySelector("#creatorRevenue").value;
+  const platformLines = platforms.map(platform =>
+    "- " + platform + ": gunakan versi vertikal singkat, pembuka kuat dalam 2 detik, teks layar, dan CTA yang sesuai kebiasaan audiens platform."
+  ).join("\n");
+  latestCreatorPackage = [
+    "PAKET KONTEN — DRAF SIAP DIKEMBANGKAN",
+    "Topik: " + topic,
+    "Audiens: " + audience,
+    "Gaya: " + tone,
+    "Platform: " + platforms.join(", "),
+    "",
+    "1. IDE UTAMA",
+    "Jelaskan " + topic + " melalui satu masalah nyata yang sering dialami " + audience + ", lalu berikan 3 langkah praktis yang bisa langsung dicoba. Fokus pada manfaat yang bisa dibuktikan, bukan janji berlebihan.",
+    "",
+    "2. JUDUL DAN HOOK",
+    "Judul: " + topic + " — 3 hal penting yang perlu Anda ketahui",
+    "Hook: "Pernah mengalami masalah terkait " + topic + "? Jangan lewatkan 3 hal ini."",
+    "",
+    "3. NASKAH VIDEO (±30–45 DETIK)",
+    "Pembuka (0–5 detik): " + "Pernah bingung soal " + topic + "?",
+    "Isi (5–30 detik): " + "Pertama, kenali masalahnya. Kedua, periksa informasi atau pilihan yang tersedia. Ketiga, terapkan langkah yang paling sesuai dengan kebutuhan Anda. Berikan satu contoh konkret dan verifikasi faktanya sebelum publikasi.",
+    "Penutup (30–45 detik): " + "Simpan video ini jika bermanfaat dan tulis pertanyaan Anda di komentar.",
+    "",
+    "4. CAPTION",
+    "Mengenal " + topic + " dengan cara yang lebih sederhana. Simak langkah-langkahnya, cek sumber informasi, lalu pilih yang paling sesuai untuk kebutuhan Anda. Bagikan jika bermanfaat.",
+    "",
+    "5. FORMAT PER PLATFORM",
+    platformLines,
+    "",
+    "6. HASHTAG",
+    "#" + topic.replace(/[^\\p{L}\\p{N}]+/gu, "") + " #TipsIndonesia #Edukasi #KontenBermanfaat",
+    "",
+    "7. IDE VISUAL DAN SHOT",
+    "- Shot 1: tampilkan pertanyaan atau masalah utama sebagai teks besar.",
+    "- Shot 2: kreator menjelaskan tiga poin dengan potongan visual pendukung.",
+    "- Shot 3: rangkum solusi dan tampilkan ajakan bertindak.",
+    "Thumbnail: wajah/objek utama + teks pendek "3 Hal tentang " + topic + "".",
+    "",
+    "8. ARAH MONETISASI",
+    revenue + ". Pilih hanya produk/layanan yang benar-benar relevan. Jelaskan hubungan komersial, sponsor, atau tautan afiliasi secara transparan; jangan menjanjikan hasil atau pendapatan.",
+    "",
+    "9. CHECKLIST SEBELUM TERBIT",
+    "- Verifikasi fakta dan klaim; cantumkan sumber bila diperlukan.",
+    "- Pastikan musik, foto, video, dan materi pihak ketiga memiliki izin penggunaan.",
+    "- Ungkapkan sponsor/afiliasi dan label konten AI bila diwajibkan platform.",
+    "- Periksa keterbacaan subtitle, kualitas audio, dan CTA.",
+    "",
+    "Catatan: Ini draf otomatis lokal agar paket langsung tersedia. AI online dapat memperkaya ide dan variasi setelah layanan merespons; periksa dan sesuaikan fakta sebelum dipublikasikan."
+  ].join("\\n");
+  creatorOutput.textContent = latestCreatorPackage;
+  creatorStatus.textContent = "Draf paket sudah jadi. AI sedang mencoba membuat versi yang lebih spesifik…";
+
   const instruction = [
     "Bertindak sebagai editor dan konsultan konten kreator yang etis. Buat paket konten orisinal berbahasa Indonesia berdasarkan brief berikut.",
     "TOPIK: " + topic,
@@ -462,7 +518,7 @@ creatorForm.addEventListener("submit", async event => {
     const response = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", content: instruction }] }),
-      signal: AbortSignal.timeout(90000)
+      signal: AbortSignal.timeout(25000)
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.reply) throw new Error(data.error || "AI tidak mengembalikan paket konten.");
@@ -471,8 +527,10 @@ creatorForm.addEventListener("submit", async event => {
     creatorCopyBtn.hidden = false;
     creatorStatus.textContent = "Paket selesai. Periksa fakta, hak penggunaan aset, dan ketentuan platform sebelum dipublikasikan.";
   } catch (error) {
-    creatorOutput.textContent = "Gagal membuat paket: " + (error.message || "Periksa koneksi AI.");
-    creatorStatus.textContent = "Pembuatan paket gagal.";
+    // Keep the instantly generated local package available when the AI
+    // provider is overloaded, times out, or temporarily unavailable.
+    creatorCopyBtn.hidden = false;
+    creatorStatus.textContent = "Draf cepat tetap tersedia. AI online belum merespons: " + (error.message || "gangguan sementara") + ". Anda tetap bisa menyalin dan mengedit draf.";
   } finally { creatorGenerateBtn.disabled = false; }
 });
 creatorCopyBtn.addEventListener("click", async () => {
