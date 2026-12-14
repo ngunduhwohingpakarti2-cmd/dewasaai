@@ -5,6 +5,8 @@ const app = document.querySelector(".app");
 
 const form = document.querySelector("#chatForm");
 const input = document.querySelector("#prompt");
+
+// Expose the send handler immediately; later startup code may fail independently.
 const messages = document.querySelector("#messages");
 const sendBtn = document.querySelector("#sendBtn");
 const imageBtn = document.querySelector("#imageBtn");
