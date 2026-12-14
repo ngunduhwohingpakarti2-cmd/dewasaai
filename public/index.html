@@ -160,7 +160,7 @@
         <label class="studio-field">Tempel naskah video<textarea id="sceneScript" rows="5" maxlength="8000" placeholder="Tempel naskah dan storyboard dari Studio Video Pendek di sini..."></textarea></label>
         <div class="ai-scene-actions"><button id="splitScriptBtn" type="button">✦ Pecah Naskah Menjadi Adegan</button><span id="aiSceneStatus" class="creator-status" aria-live="polite">Pemecahan naskah dan narasi adegan dibuat langsung di browser; gambar dipilih dari perangkat.</span></div>
         <div id="aiSceneList" class="ai-scene-list"></div>
-        <div class="production-note">Pratinjau suara memakai text-to-speech perangkat. Narasi adegan dapat dibuat menjadi file audio gratis dari Studio Produksi Video. Gambar dipilih dari perangkat. Tidak ada permintaan gambar ke Cloudflare atau Puter; file gambar dan audio diproses di browser.</div>
+        <div class="production-note">Pratinjau suara memakai text-to-speech perangkat. Pilih suara wanita atau laki-laki di Studio Produksi Video; pilihan yang sama digunakan untuk seluruh narasi. Ketersediaan audio mengikuti kuota gratis Gemini. Gambar dipilih dari perangkat.</div>
       </section>
 
       <section class="production-studio" aria-label="Studio Produksi Video">
@@ -168,7 +168,7 @@
         <div class="production-note">Foto dapat diberi gerakan kamera lokal saat render. Untuk gerakan tubuh sungguhan, gunakan tombol “Gerakkan Foto dengan AI” pada tiap adegan; fitur ini memerlukan AGNES_API_KEY dan kuota layanan Agnes, serta menghasilkan klip AI terpisah untuk diunduh. Audio narasi dan subtitle tetap dirangkai pada render video studio.</div>
         <div class="production-toolbar">
           <button id="addSceneBtn" type="button">＋ Tambah Adegan</button>
-          <div class="studio-field production-audio"><button id="generateNarrationBtn" type="button">✦ Buat Audio Narasi Gratis</button><label>Narasi / audio manual (opsional)<input id="productionAudio" type="file" accept="audio/*"></label></div>
+          <div class="studio-field production-audio"><label>Jenis dan karakter suara<select id="productionVoice"><optgroup label="Suara wanita"><option value="Kore" selected>Kore — tegas dan jelas</option><option value="Aoede">Aoede — ringan</option><option value="Leda">Leda — muda</option><option value="Gacrux">Gacrux — dewasa</option><option value="Sulafat">Sulafat — hangat</option></optgroup><optgroup label="Suara laki-laki"><option value="Puck">Puck — ceria</option><option value="Charon">Charon — informatif</option><option value="Orus">Orus — tegas</option><option value="Achird">Achird — ramah</option><option value="Algieba">Algieba — halus</option><option value="Fenrir">Fenrir — energik</option></optgroup></select></label><button id="generateNarrationBtn" type="button">✦ Buat Audio Narasi Gratis</button><label>Narasi / audio manual (opsional)<input id="productionAudio" type="file" accept="audio/*"></label></div>
           <label class="studio-field production-ratio">Format<select id="productionRatio"><option value="vertical">Vertikal 9:16</option><option value="square">Kotak 1:1</option><option value="landscape">Lanskap 16:9</option></select></label>
         </div>
         <div id="productionScenes" class="production-scenes"></div>
@@ -212,6 +212,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261215-wan22-fallback1" defer></script>
+  <script src="/app.js?v=20261215-voice-gender1" defer></script>
 </body>
 </html>
