@@ -35,7 +35,7 @@ export default async function handler(req, res) {
           }
           if (part?.type === "image_url" && typeof part.image_url?.url === "string") {
             const url = part.image_url.url;
-            if (url.length > 6 * 1024 * 1024 || !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)) {
+            if (url.length > 6 * 1024 * 1024 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)) {
               throw new Error("Lampiran foto tidak valid atau terlalu besar.");
             }
             return { type: "image_url", image_url: { url } };
