@@ -1522,57 +1522,85 @@ videoCopyBtn.addEventListener("click", async () => {
       list.append(card);
     });
   }
-  splitBtn.addEventListener("click", async () => {
+  splitBtn.addEventListener("click", event => {
+    event.preventDefault();
     const script = scriptBox.value.trim();
     if (!script) { status.textContent = "Tempel naskah video terlebih dahulu."; return; }
-    splitBtn.disabled = true;
-    status.textContent = "Menyusun daftar adegan dari naskah…";
-    list.replaceChildren();
-    try {
-      const instruction = [
-        "Ubah naskah video berikut menjadi storyboard terstruktur.",
-        "Kembalikan HANYA JSON valid tanpa markdown dengan format: {\"scenes\":[{\"narration\":\"narasi/dialog singkat bahasa Indonesia\",\"visualPrompt\":\"panduan gambar singkat\",\"caption\":\"teks layar singkat\",\"seconds\":5}]}",
-        "Buat 3 sampai 8 adegan. Pertahankan karakter, pakaian, dan gaya visual konsisten. Jangan mengarang fakta.",
-        "NASKAH:\\n" + script
-      ].join("\\n");
-      const response = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [{ role: "user", content: instruction }] }),
-        signal: AbortSignal.timeout(60000)
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.reply) throw new Error(data.error || "AI tidak mengembalikan storyboard.");
-      const cleaned = String(data.reply).replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/, "");
-      const parsed = JSON.parse(cleaned);
-      if (!Array.isArray(parsed.scenes) || !parsed.scenes.length) throw new Error("Daftar adegan kosong.");
-      drafts = parsed.scenes.slice(0,8).map(scene => ({
-        draftId: "ai-scene-" + Date.now() + "-" + Math.random().toString(36).slice(2,8),
-        narration: String(scene.narration || scene.caption || "").slice(0,1200),
-        visualPrompt: String(scene.visualPrompt || "").slice(0,1000),
-        caption: String(scene.caption || "").slice(0,240),
-        seconds: Math.max(2,Math.min(30,Number(scene.seconds)||5)),
-        imageBlob:null,imageUrl:null
-      }));
-      draw();
-      // Automatically create matching production-timeline entries for every generated scene.
-      drafts.forEach(scene => {
-        window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: {
-          draftId: scene.draftId, caption: scene.narration || scene.caption || "",
-          narration: scene.narration || "", seconds: scene.seconds
-        }}));
-      });
-      // Automatically synthesize all Stage 5 narration and attach the WAV in Stage 4.
-      const fullNarration = drafts.map((scene, index) => {
-        const line = String(scene.narration || scene.caption || "").trim();
-        return line ? "Adegan " + (index + 1) + ". " + line : "";
-      }).filter(Boolean).join("\n\n");
-      window.dispatchEvent(new CustomEvent("dewasaai:generate-production-audio", { detail: { text: fullNarration } }));
-      const productionStudio = document.querySelector(".production-studio");
-      if (productionStudio) productionStudio.scrollIntoView({ behavior: "smooth", block: "start" });
-      status.textContent = drafts.length + " adegan dan narasinya otomatis masuk ke Timeline Studio Produksi. Sekarang tambahkan gambar pada tiap adegan di timeline sebelum render.";
-    } catch (error) {
-      status.textContent = "Gagal menyusun adegan: " + (error.message || "Periksa koneksi AI teks.");
-    } finally { splitBtn.disabled = false; }
+
+    // Split locally so scene creation never depends on Gemini availability.
+    const lines = script.replace(/\r/g, "\n").split("\n")
+      .map(line => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").replace(/\|/g, " ").trim())
+      .filter(line => line && !/^[:\-\s]+$/.test(line) && !/^waktu\s+/i.test(line));
+    let units = [];
+    for (const line of lines) {
+      const parts = line.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [line];
+      for (const part of parts) {
+        const value = part.trim();
+        if (value && !/^(?:storyboard|naskah|voice.?over|daftar shot|caption|judul)\s*:?$/i.test(value)) units.push(value);
+      }
+    }
+    if (!units.length) units = [script];
+
+    const totalChars = units.reduce((sum, value) => sum + value.length, 0);
+    const targetCount = Math.max(3, Math.min(8, Math.ceil(totalChars / 190)));
+    const groups = [];
+    let current = [];
+    let currentLength = 0;
+    const targetLength = Math.max(1, Math.ceil(totalChars / targetCount));
+    for (let index = 0; index < units.length; index++) {
+      const unit = units[index];
+      const remainingUnits = units.length - index;
+      const remainingGroups = targetCount - groups.length;
+      if (current.length && currentLength >= targetLength && remainingUnits >= remainingGroups) {
+        groups.push(current);
+        current = [];
+        currentLength = 0;
+      }
+      current.push(unit);
+      currentLength += unit.length;
+    }
+    if (current.length) groups.push(current);
+
+    while (groups.length < Math.min(3, Math.max(1, units.length))) {
+      const last = groups.pop();
+      if (!last || last.length < 2) { if (last) groups.push(last); break; }
+      const midpoint = Math.ceil(last.length / 2);
+      groups.push(last.slice(0, midpoint), last.slice(midpoint));
+    }
+
+    drafts = groups.slice(0, 8).map((group, index) => {
+      const narrationText = group.join(" ").replace(/\s+/g, " ").trim();
+      const visualText = narrationText.length > 150 ? narrationText.slice(0, 147) + "…" : narrationText;
+      return {
+        draftId: "local-scene-" + Date.now() + "-" + index + "-" + Math.random().toString(36).slice(2, 7),
+        narration: narrationText.slice(0, 1200),
+        visualPrompt: "Visual yang menggambarkan isi narasi: " + visualText + ". Pertahankan karakter, pakaian, dan gaya visual yang sama pada semua adegan.",
+        caption: narrationText.slice(0, 120),
+        seconds: Math.max(4, Math.min(12, Math.ceil(narrationText.length / 18))),
+        imageBlob: null,
+        imageUrl: null
+      };
+    });
+
+    if (!drafts.length) { status.textContent = "Naskah belum dapat dibagi. Periksa isi naskah lalu coba lagi."; return; }
+    draw();
+
+    drafts.forEach(scene => {
+      window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: {
+        draftId: scene.draftId, caption: scene.caption,
+        narration: scene.narration, seconds: scene.seconds
+      }}));
+    });
+
+    // Audio synthesis is best-effort and does not block the visible storyboard.
+    const fullNarration = drafts.map((scene, index) =>
+      "Adegan " + (index + 1) + ". " + scene.narration
+    ).join("\n\n");
+    window.dispatchEvent(new CustomEvent("dewasaai:generate-production-audio", { detail: { text: fullNarration } }));
+
+    status.textContent = drafts.length + " adegan berhasil dipecah langsung di perangkat. Narasi dan timeline sudah dibuat; pilih gambar untuk tiap adegan.";
+    const sceneStudio = document.querySelector(".ai-scene-studio");
+    if (sceneStudio) sceneStudio.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 })();
 
