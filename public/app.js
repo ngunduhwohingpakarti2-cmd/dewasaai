@@ -993,8 +993,12 @@ videoCopyBtn.addEventListener("click", async () => {
         }
         const videoUrl = result?.url || result?.video_url || result?.data?.url;
         if (!videoUrl) throw new Error("Video belum selesai setelah menunggu 4 menit. Coba periksa lagi nanti.");
-        motionPreview.src = videoUrl;
+        // Set CORS mode before assigning src so the AI clip can be drawn
+        // into the canvas and recorded together with narration and subtitles.
         motionPreview.crossOrigin = "anonymous";
+        motionPreview.preload = "auto";
+        motionPreview.muted = true;
+        motionPreview.src = videoUrl;
         motionPreview.hidden = false;
         item.motionElement = motionPreview;
         motionPreview.addEventListener("loadedmetadata", () => {
@@ -1218,8 +1222,18 @@ videoCopyBtn.addEventListener("click", async () => {
         const duration = scene.renderSeconds;
         const video = scene.motionElement || null;
         if (video) {
-          try { video.currentTime = 0; await video.play(); }
-          catch (error) { throw new Error("Klip AI tidak dapat diputar saat render: " + (error.message || "gagal memulai video.")); }
+          try {
+            if (video.readyState < 2) {
+              await new Promise((resolve, reject) => {
+                video.addEventListener("canplay", resolve, { once: true });
+                video.addEventListener("error", () => reject(new Error("Klip AI tidak dapat dimuat atau server video menolak akses lintas situs (CORS).")) , { once: true });
+              });
+            }
+            video.currentTime = 0;
+            await video.play();
+          } catch (error) {
+            throw new Error("Klip AI tidak dapat digabung ke video akhir: " + (error.message || "gagal memulai video."));
+          }
         }
         const start = performance.now();
         while (performance.now() - start < duration * 1000) {
@@ -1250,7 +1264,7 @@ videoCopyBtn.addEventListener("click", async () => {
       download.textContent = "⬇ Unduh Video " + extension.toUpperCase();
       download.hidden = false;
       progress.value = 100;
-      status.textContent = "Selesai: " + extension.toUpperCase() + " · " + Math.round(blob.size / 1024 / 1024 * 10) / 10 + " MB · " + totalSeconds + " detik.";
+      status.textContent = "Selesai: klip adegan, audio narasi, dan subtitle digabung menjadi " + extension.toUpperCase() + " · " + Math.round(blob.size / 1024 / 1024 * 10) / 10 + " MB · " + Math.round(totalSeconds) + " detik.";
     } catch (error) {
       status.textContent = "Render gagal: " + (error.message || "Periksa dukungan browser dan ruang perangkat.");
       if (audioSource) { try { audioSource.stop(); } catch {} }
