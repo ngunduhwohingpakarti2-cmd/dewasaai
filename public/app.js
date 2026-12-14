@@ -1530,6 +1530,21 @@ videoCopyBtn.addEventListener("click", async () => {
   const photoPreview = document.querySelector("#aiVideoPhotoPreview");
   const button = document.querySelector("#aiVideoGenerateBtn");
   let selectedPhoto = null;
+  const syncAutomaticVideoDuration = () => {
+    if (!seconds) return;
+    const length = String(prompt?.value || "").trim().length || 60;
+    const estimate = Math.max(4, Math.min(12, Math.ceil(length / 18)));
+    const allowed = [4, 5, 6, 8, 10, 12];
+    seconds.value = String(allowed.reduce((best, value) =>
+      Math.abs(value - estimate) < Math.abs(best - estimate) ? value : best, 4));
+  };
+  if (seconds) {
+    seconds.disabled = true;
+    const label = seconds.closest("label");
+    if (label?.firstChild) label.firstChild.textContent = "Durasi otomatis ";
+    syncAutomaticVideoDuration();
+    prompt?.addEventListener("input", syncAutomaticVideoDuration);
+  }
   photoInput?.addEventListener("change", () => {
     selectedPhoto = photoInput.files?.[0] || null;
     if (!selectedPhoto) { photoPreview.hidden = true; photoPreview.removeAttribute("src"); return; }
