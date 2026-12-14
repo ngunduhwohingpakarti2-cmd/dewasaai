@@ -1501,7 +1501,7 @@ videoCopyBtn.addEventListener("click", async () => {
   photoInput?.addEventListener("change", () => {
     selectedPhoto = photoInput.files?.[0] || null;
     if (!selectedPhoto) { photoPreview.hidden = true; photoPreview.removeAttribute("src"); return; }
-    if (!/^image\\/(jpeg|png|webp)$/.test(selectedPhoto.type) || selectedPhoto.size > 4 * 1024 * 1024) {
+    if (!/^image\/(jpeg|png|webp)$/.test(selectedPhoto.type) || selectedPhoto.size > 4 * 1024 * 1024) {
       status.textContent = "Pilih foto JPG, PNG, atau WebP dengan ukuran maksimal 4 MB.";
       photoInput.value = "";
       selectedPhoto = null;
