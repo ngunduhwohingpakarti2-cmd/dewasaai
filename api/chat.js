@@ -26,10 +26,30 @@ export default async function handler(req, res) {
       });
     }
 
-    const safeMessages = messages.slice(-8).map((m) => ({
-      role: m.role === "assistant" ? "assistant" : "user",
-      content: String(m.content || "").slice(0, 4000)
-    }));
+    const safeMessages = messages.slice(-8).map((m) => {
+      let content;
+      if (Array.isArray(m.content)) {
+        content = m.content.slice(0, 2).map((part) => {
+          if (part?.type === "text") {
+            return { type: "text", text: String(part.text || "").slice(0, 4000) };
+          }
+          if (part?.type === "image_url" && typeof part.image_url?.url === "string") {
+            const url = part.image_url.url;
+            if (url.length > 6 * 1024 * 1024 || !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)) {
+              throw new Error("Lampiran foto tidak valid atau terlalu besar.");
+            }
+            return { type: "image_url", image_url: { url } };
+          }
+          return null;
+        }).filter(Boolean);
+      } else {
+        content = String(m.content || "").slice(0, 4000);
+      }
+      return {
+        role: m.role === "assistant" ? "assistant" : "user",
+        content
+      };
+    });
 
     const response = await fetch(
       `${API_BASE_URL}/chat/completions`,
