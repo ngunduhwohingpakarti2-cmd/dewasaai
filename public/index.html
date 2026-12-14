@@ -193,7 +193,7 @@
         </div>
       </section>
 
-      <form id="chatForm" onsubmit="event.preventDefault(); return false;">
+      <form id="chatForm">
         <textarea id="prompt" placeholder="Tulis pesan atau deskripsi gambar..." rows="1" required></textarea>
         <div class="chat-upload-row" style="display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:5">
           <label id="chatPhotoBtn" class="image-button chat-photo-picker" style="display:inline-flex!important;visibility:visible!important;opacity:1!important">📷 Unggah Foto
@@ -202,7 +202,7 @@
           <span id="chatPhotoStatus" aria-live="polite">Pilih foto JPG/PNG/WebP · maks. 10 MB</span>
         </div>
         <div id="chatPhotoPreview" class="chat-photo-preview" hidden></div>
-        <button id="sendBtn" type="submit">Kirim</button>
+        <button id="sendBtn" type="button" onclick="if(window.dewasaaiSendMessage){window.dewasaaiSendMessage();}else{alert('Aplikasi belum siap. Muat ulang halaman.');}">Kirim</button>
         <button id="imageBtn" type="button" class="image-button">✦ Buat Gambar via fal</button>
         <small class="image-note">Ketik deskripsi lalu tekan tombol ini. Gambar dibuat dari teks tanpa unggah foto.</small>
         <button id="editBtn" type="button" class="image-button" disabled>✎ Edit Foto Terakhir</button>
@@ -212,6 +212,6 @@
   </div>
 
   <script src="https://js.puter.com/v2/"></script>
-  <script src="/app.js?v=20261214-chat-submit-guard1" defer></script>
+  <script src="/app.js?v=20261215-chat-button-direct2" defer></script>
 </body>
 </html>
