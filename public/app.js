@@ -1505,7 +1505,7 @@ videoCopyBtn.addEventListener("click", async () => {
       const response = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: narration }),
+        body: JSON.stringify({ text: narration, voice: document.querySelector("#productionVoice")?.value || "Kore" }),
         signal: AbortSignal.timeout(100000)
       });
       if (!response.ok) {
