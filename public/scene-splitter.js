@@ -133,12 +133,13 @@
         actions.append(listen, send);
         card.append(heading, narrationLabel, promptLabel, uploadLabel, actions, image);
         list.append(card);
-        window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", {detail:{
-          draftId:scene.draftId,caption:scene.caption,narration:scene.narration,seconds:scene.seconds
-        }}));
+        const transfer = {draftId:scene.draftId,caption:scene.caption,narration:scene.narration,seconds:scene.seconds};
+        window.dewasaaiPendingProductionScenes = window.dewasaaiPendingProductionScenes || [];
+        window.dewasaaiPendingProductionScenes.push(transfer);
+        window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", {detail:transfer}));
       });
-      status.textContent = scenes.length + " adegan berhasil dibuat langsung di browser. AI tidak diperlukan untuk pemecahan naskah.";
-      const section = document.querySelector(".ai-scene-studio");
+      status.textContent = scenes.length + " adegan berhasil dibuat dan dikirim ke Studio Produksi Video. Lihat timeline di bawah.";
+      const section = document.querySelector(".production-studio");
       if (section) section.scrollIntoView({behavior:"smooth",block:"start"});
     }, true);
   };
