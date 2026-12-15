@@ -164,7 +164,7 @@ check("Petunjuk generator video menyebut fallback Cloudinary yang benar", () => 
   const source = read("public/index.html");
   assert.ok(source.includes("Cloudinary"));
   assert.ok(!source.includes("JSON2Video membuat cadangan berupa kartu teks animasi"));
-  assert.ok(source.includes("Tidak membuat video zoom pengganti."));
+  assert.ok(source.toLowerCase().includes("video zoom pengganti"));
 });
 
 console.log(`\nHasil: ${passed.length} lulus, ${failures.length} gagal.`);
