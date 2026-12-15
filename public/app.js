@@ -12,6 +12,7 @@ const sendBtn = document.querySelector("#sendBtn");
 const imageBtn = document.querySelector("#imageBtn");
 const eroqImageBtn = document.querySelector("#eroqImageBtn");
 const editBtn = document.querySelector("#editBtn");
+const quickEditBtn = document.querySelector("#quickEditBtn");
 const poseBtn = document.querySelector("#poseBtn");
 const chatPhotoBtn = document.querySelector("#chatPhotoBtn");
 const chatPhotoFile = document.querySelector("#chatPhotoFile");
@@ -170,6 +171,7 @@ function updateButtons() {
   imageBtn.disabled = generatingImage;
   if (eroqImageBtn) eroqImageBtn.disabled = generatingImage;
   editBtn.disabled = generatingImage || !lastImageBase64;
+  if (quickEditBtn) quickEditBtn.disabled = generatingImage || !lastImageBase64;
   poseBtn.disabled = generatingImage || (!lastImageBase64 && !savedCharacter?.base64);
 }
 
@@ -316,6 +318,67 @@ function runLocalCharacterPrompt() {
 }
 if (eroqImageBtn) eroqImageBtn.addEventListener("click", runLocalCharacterPrompt);
 
+
+
+async function runLocalQuickEdit() {
+  if (!lastImageBase64 || generatingImage) {
+    bubble("assistant", "Unggah foto atau buat gambar terlebih dahulu untuk memakai Edit Cepat di HP.");
+    return;
+  }
+  const request = String(input.value || "").trim().toLowerCase();
+  if (!request) {
+    bubble("assistant", "Tulis penyesuaian sederhana, misalnya: cerahkan, lebih tajam, hangat, hitam putih, atau warna lebih hidup.");
+    return;
+  }
+  generatingImage = true;
+  updateButtons();
+  input.value = "";
+  input.style.height = "auto";
+  bubble("user", "Edit Cepat di HP: " + request);
+  const resultBox = bubble("assistant", "Mengedit langsung di perangkat… foto tidak dikirim ke server.");
+  try {
+    const source = await fetch("data:" + (lastImageMimeType || "image/jpeg") + ";base64," + lastImageBase64);
+    const bitmap = await createImageBitmap(await source.blob());
+    const maxSide = 1800;
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) { bitmap.close(); throw new Error("Canvas tidak tersedia pada browser ini."); }
+
+    let brightness = 1, contrast = 1, saturation = 1, sepia = 0, grayscale = 0;
+    if (/cerah|terang|bright/.test(request)) brightness = 1.18;
+    if (/gelap|redup/.test(request)) brightness = 0.82;
+    if (/kontras|tajam|jelas/.test(request)) contrast = 1.22;
+    if (/warna hidup|lebih hidup|saturasi|vivid/.test(request)) saturation = 1.3;
+    if (/pudar|lembut|soft/.test(request)) { contrast = 0.92; saturation = 0.88; }
+    if (/hangat|warm|keemasan/.test(request)) sepia = 0.18;
+    if (/hitam putih|black.?white|monokrom/.test(request)) grayscale = 1;
+    if (/sejuk|dingin|cool/.test(request)) { saturation = 1.08; brightness = 1.03; }
+
+    ctx.filter = "brightness(" + brightness + ") contrast(" + contrast + ") saturate(" + saturation + ") sepia(" + sepia + ") grayscale(" + grayscale + ")";
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(v => v ? resolve(v) : reject(new Error("Gagal menyimpan hasil edit.")), "image/jpeg", 0.9));
+    const ref = await blobToReference(blob);
+    lastImageBase64 = ref.base64;
+    lastImageMimeType = ref.mimeType;
+    renderCharacter();
+    resultBox.textContent = "Selesai — edit dasar dilakukan langsung di HP. Foto tidak diunggah dan tidak memakai kredit AI. Edit ini mengatur warna/pencahayaan; perubahan objek, pakaian, wajah, atau latar memerlukan AI server.";
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(blob);
+    img.alt = "Hasil edit cepat lokal";
+    img.style.cssText = "display:block;width:100%;max-width:640px;height:auto;border-radius:12px;margin-top:8px";
+    resultBox.append(img);
+  } catch (error) {
+    resultBox.textContent = "Edit lokal gagal: " + (error?.message || "Browser tidak dapat memproses foto.");
+  } finally {
+    generatingImage = false;
+    updateButtons();
+    messages.scrollTop = messages.scrollHeight;
+  }
+}
 
 async function runImageAction(mode) {
   const prompt = String(input.value || "").trim();
@@ -597,6 +660,7 @@ form.addEventListener("submit", (event) => {
 imageBtn.addEventListener("click", () => runImageAction("generate"));
 
 editBtn.addEventListener("click", () => runImageAction("edit"));
+if (quickEditBtn) quickEditBtn.addEventListener("click", runLocalQuickEdit);
 
 chatPhotoFile.addEventListener("change", async () => {
   const file = chatPhotoFile.files?.[0];
