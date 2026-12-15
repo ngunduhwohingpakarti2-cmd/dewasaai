@@ -184,7 +184,7 @@ check("Antarmuka dan cache menampilkan generator Agnes", () => {
   const sw = read("public/sw.js");
   assert.ok(app.includes("Menghubungi Agnes Image 2.1 Flash"));
   assert.ok(html.includes("Buat Gambar via Agnes"));
-  assert.ok(sw.includes("dewasaai-v49"));
+  assert.ok(sw.includes("dewasaai-v50"));
 });
 
 
@@ -202,9 +202,10 @@ check("Eroq generator UI is text-only and cache refreshed", () => {
   const html = read("public/index.html");
   const sw = read("public/sw.js");
   const status = read("api/status.js");
-  assert.match(app, /runEroqCharacterGeneration/);
-  assert.match(app, /\/api\/eroq-image/);
-  assert.match(html, /Buat Karakter Fiksi Dewasa via Eroq/);
+  assert.match(app, /runLocalCharacterPrompt/);
+  assert.ok(!app.includes("fetch(\"/api/eroq-image\""));
+  assert.match(html, /Susun Prompt Karakter Gratis \(Lokal\)/);
+  assert.match(html, /tidak menghubungi Eroq/);
   assert.match(status, /eroqImageConfigured/);
   assert.match(sw, /dewasaai-v49/);
 });
