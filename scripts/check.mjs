@@ -167,19 +167,16 @@ check("Petunjuk generator video menyebut fallback Cloudinary yang benar", () => 
   assert.ok(source.toLowerCase().includes("video zoom pengganti"));
 });
 
-console.log(`\nHasil: ${passed.length} lulus, ${failures.length} gagal.`);
-if (failures.length) process.exitCode = 1;
-
 check("Generator gambar menggunakan Agnes dan tidak memanggil fal", () => {
   const source = read("api/image.js");
   assert.match(source, /AGNES_API_KEY/);
-  assert.match(source, /agnes-image-2\\.1-flash/);
-  assert.match(source, /\\/v1\\/images\\/generations/);
+  assert.ok(source.includes("agnes-image-2.1-flash"));
+  assert.ok(source.includes("/v1/images/generations"));
   assert.ok(!source.includes("fal.run"));
 });
 check("Status gambar melaporkan model Agnes", () => {
   const source = read("api/status.js");
-  assert.match(source, /imageModel: IMAGE_API_KEY \\? "agnes-image-2\\.1-flash"/);
+  assert.ok(source.includes('imageModel: IMAGE_API_KEY ? "agnes-image-2.1-flash" : null'));
 });
 check("Antarmuka dan cache menampilkan generator Agnes", () => {
   const app = read("public/app.js");
@@ -187,5 +184,8 @@ check("Antarmuka dan cache menampilkan generator Agnes", () => {
   const sw = read("public/sw.js");
   assert.ok(app.includes("Menghubungi Agnes Image 2.1 Flash"));
   assert.ok(html.includes("Buat Gambar via Agnes"));
-  assert.match(sw, /dewasaai-v48/);
+  assert.ok(sw.includes("dewasaai-v48"));
 });
+
+console.log(`\nHasil: ${passed.length} lulus, ${failures.length} gagal.`);
+if (failures.length) process.exitCode = 1;
