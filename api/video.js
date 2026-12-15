@@ -1,7 +1,7 @@
 
 const BASE_URL = "https://apihub.agnes-ai.com";
 const MODEL = "agnes-video-2.5-flash";
-const crypto = require("crypto");
+import crypto from "node:crypto";
 
 function cloudinaryReady() {
   return Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
