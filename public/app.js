@@ -1209,6 +1209,48 @@ videoCopyBtn.addEventListener("click", async () => {
     return scene;
   };
 
+  // Register the Stage 5 handoff immediately after makeScene exists,
+  // before renderer setup can fail or delay initialization.
+  window.addEventListener("dewasaai:add-production-scene", event => {
+    const seed = event.detail || {};
+    const pending = window.dewasaaiPendingProductionScenes || [];
+    window.dewasaaiPendingProductionScenes = pending.filter(item => item.draftId !== seed.draftId);
+    const draftId = seed.draftId || null;
+    // Reuse an existing matching scene if this draft is sent again; otherwise create it.
+    const existing = draftId && scenes.find(item => item.draftId === draftId);
+    if (existing) {
+      if (seed.caption !== undefined || seed.narration !== undefined) {
+        existing.caption = String(seed.narration || seed.caption || "");
+        existing.narration = String(seed.narration || seed.caption || "");
+        const card = [...scenesRoot.querySelectorAll(".production-scene")]
+          .find(node => Number(node.dataset.sceneId) === existing.id);
+        const field = card?.querySelector("textarea");
+        if (field) field.value = existing.caption;
+      }
+      if (seed.seconds !== undefined) {
+        existing.seconds = Math.max(1, Math.min(30, Number(seed.seconds) || 4));
+        const card = [...scenesRoot.querySelectorAll(".production-scene")]
+          .find(node => Number(node.dataset.sceneId) === existing.id);
+        const field = card?.querySelector('input[type="number"]');
+        if (field) field.value = String(existing.seconds);
+      }
+      return;
+    }
+    makeScene({
+      draftId,
+      caption: seed.narration || seed.caption || "",
+      narration: seed.narration || seed.caption || "",
+      seconds: seed.seconds || 4
+    });
+    status.textContent = "Naskah dan durasi adegan otomatis masuk dari Tahap 5. Pilih gambar untuk tiap adegan.";
+  });
+  // Drain scene requests queued before this production timeline finished initializing.
+  (window.dewasaaiPendingProductionScenes || []).slice().forEach(seed => {
+    window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: seed }));
+  });
+  window.addEventListener("dewasaai:update-production-scene", event => syncProductionScene(event.detail || {}));
+
+
   function updateSceneTitles() {
     [...scenesRoot.querySelectorAll(".production-scene")].forEach((card, index) => {
       const title = card.querySelector(".production-scene-heading b");
@@ -1446,44 +1488,6 @@ videoCopyBtn.addEventListener("click", async () => {
       image.src = URL.createObjectURL(seed.imageBlob);
     }
   }
-  window.addEventListener("dewasaai:add-production-scene", event => {
-    const seed = event.detail || {};
-    const pending = window.dewasaaiPendingProductionScenes || [];
-    window.dewasaaiPendingProductionScenes = pending.filter(item => item.draftId !== seed.draftId);
-    const draftId = seed.draftId || null;
-    // Reuse an existing matching scene if this draft is sent again; otherwise create it.
-    const existing = draftId && scenes.find(item => item.draftId === draftId);
-    if (existing) {
-      if (seed.caption !== undefined || seed.narration !== undefined) {
-        existing.caption = String(seed.narration || seed.caption || "");
-        existing.narration = String(seed.narration || seed.caption || "");
-        const card = [...scenesRoot.querySelectorAll(".production-scene")]
-          .find(node => Number(node.dataset.sceneId) === existing.id);
-        const field = card?.querySelector("textarea");
-        if (field) field.value = existing.caption;
-      }
-      if (seed.seconds !== undefined) {
-        existing.seconds = Math.max(1, Math.min(30, Number(seed.seconds) || 4));
-        const card = [...scenesRoot.querySelectorAll(".production-scene")]
-          .find(node => Number(node.dataset.sceneId) === existing.id);
-        const field = card?.querySelector('input[type="number"]');
-        if (field) field.value = String(existing.seconds);
-      }
-      return;
-    }
-    makeScene({
-      draftId,
-      caption: seed.narration || seed.caption || "",
-      narration: seed.narration || seed.caption || "",
-      seconds: seed.seconds || 4
-    });
-    status.textContent = "Naskah dan durasi adegan otomatis masuk dari Tahap 5. Pilih gambar untuk tiap adegan.";
-  });
-  // Drain scene requests queued before this production timeline finished initializing.
-  (window.dewasaaiPendingProductionScenes || []).slice().forEach(seed => {
-    window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: seed }));
-  });
-  window.addEventListener("dewasaai:update-production-scene", event => syncProductionScene(event.detail || {}));
   let audioBusy = false;
   async function createProductionAudio(sourceText) {
     const narration = String(sourceText || scenes.map((scene, index) => {
