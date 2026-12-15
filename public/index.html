@@ -193,6 +193,16 @@
         <pre id="webgpuTestDetails" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px"></pre>
       </section>
 
+      <section class="video-studio" aria-label="Unduh model AI gambar lokal">
+        <div class="studio-title"><div><b>✦ Model Gambar AI Lokal</b><small>Model Small SD sekitar 1,6 GB. Diunduh hanya setelah tombol ditekan dan disimpan di browser perangkat ini.</small></div><span class="studio-tag">BETA</span></div>
+        <p class="creator-status">Gunakan Wi-Fi dan pastikan ruang penyimpanan browser cukup. Unduhan ini hanya menyiapkan berkas model; fitur membuat gambar lokal belum aktif sampai mesin inferensi selesai dipasang. Model berlisensi CreativeML OpenRAIL-M.</p>
+        <button id="localModelCheckBtn" type="button">Periksa ruang penyimpanan</button>
+        <button id="localModelDownloadBtn" type="button" disabled>Unduh model 1,6 GB</button>
+        <button id="localModelCancelBtn" type="button" hidden>Batalkan unduhan</button>
+        <progress id="localModelProgress" max="100" value="0" hidden style="width:100%;margin-top:10px"></progress>
+        <div id="localModelStatus" class="creator-status" role="status" aria-live="polite">Belum diperiksa. Tidak ada unduhan berjalan.</div>
+      </section>
+
       <section id="messages" class="messages">
         <div class="welcome">
           <div class="welcome-icon">✦</div>
