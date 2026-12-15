@@ -1795,16 +1795,14 @@ videoCopyBtn.addEventListener("click", async () => {
         });
       } catch (submitError) {
         const detail = String(submitError.message || "");
-        // Any provider failure (queue full, timeout, unavailable, or missing
-        // service configuration) falls back locally. Never redirect the user.
-        status.textContent = "Layanan AI tidak tersedia. Beralih otomatis ke cadangan lokal di DewasaAI…";
+        // Never disguise a still-image zoom as AI body animation.
+        if (selectedPhoto) {
+          throw new Error("Animasi tubuh AI gagal: " + (detail || "layanan AI menolak permintaan.") + " Tidak dibuat video zoom pengganti. Foto asli tetap berada di perangkat.");
+        }
+        // With text-only prompts, keep the transparent local text-card fallback.
+        status.textContent = "Layanan AI tidak tersedia. Membuat cadangan video teks lokal di DewasaAI…";
         progress.value = 12;
-        const fallbackImage = selectedPhoto ? await new Promise((resolve, reject) => {
-          const image = new Image();
-          image.onload = () => resolve(image);
-          image.onerror = () => reject(new Error("Foto tidak dapat dibuka untuk cadangan lokal."));
-          image.src = URL.createObjectURL(selectedPhoto);
-        }) : null;
+        const fallbackImage = null;
         if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
           throw new Error("Browser belum mendukung cadangan video lokal. Gunakan Chrome terbaru.");
         }
@@ -1829,9 +1827,8 @@ videoCopyBtn.addEventListener("click", async () => {
             destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
           } catch (audioError) {
             if (audioContext) await audioContext.close().catch(() => {});
-            audioContext = null;
-            audioBuffer = null;
-            audioSource = null;
+            stream.getTracks().forEach(track => track.stop());
+            throw new Error("Audio narasi gagal dibaca. Render cadangan dibatalkan agar video tidak bisu: " + (audioError.message || "format audio tidak didukung."));
           }
         }
         const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
@@ -1912,32 +1909,64 @@ videoCopyBtn.addEventListener("click", async () => {
           (audioBuffer ? " Audio narasi dari Studio ikut disertakan." : " Belum ada audio narasi yang disertakan.");
         return;
       }
-      const videoId = created.project || created.video_id || created.id || created.data?.video_id || created.data?.id;
-      if (!videoId) throw new Error("Agnes tidak mengembalikan ID tugas video.");
-      status.textContent = fallbackUsed ? "Cadangan JSON2Video diterima. Sedang merender video teks animasi…" : "Tugas Agnes diterima. Video sedang dibuat; halaman ini akan memeriksa hasil secara berkala.";
+      let videoId = created.project || created.video_id || created.id || created.data?.video_id || created.data?.id;
+      let provider = created.provider || "agnes";
+      fallbackUsed = provider === "cloudinary";
+      if (!videoId) throw new Error("Penyedia video tidak mengembalikan ID tugas.");
+      status.textContent = fallbackUsed ? "Cadangan Cloudinary diterima. Sedang membuat gerakan AI…" : "Tugas Agnes diterima. Video sedang dibuat; halaman ini akan memeriksa hasil secara berkala.";
       let completed = false;
       for (let attempt = 0; attempt < 75; attempt++) {
         await wait(8000);
         progress.value = Math.min(95, 5 + Math.round((attempt + 1) / 75 * 90));
-        const result = await request(fallbackUsed ? "/api/video-text?project=" + encodeURIComponent(videoId) : "/api/video?video_id=" + encodeURIComponent(videoId));
+        let result;
+        try {
+          const pollPath = provider === "cloudinary"
+            ? "/api/video?video_id=" + encodeURIComponent(videoId) + "&provider=cloudinary"
+            : "/api/video?video_id=" + encodeURIComponent(videoId);
+          result = await request(pollPath);
+          const stateNow = String(result.status || result.data?.status || "").toLowerCase();
+          if ((stateNow === "failed" || stateNow === "error" || stateNow === "timeout") && selectedPhoto && provider === "agnes" && !fallbackUsed) {
+            throw new Error(result.message || result.error || "Agnes gagal menyelesaikan video.");
+          }
+        } catch (pollError) {
+          if (selectedPhoto && provider === "agnes" && !fallbackUsed) {
+            status.textContent = "Agnes gagal melanjutkan animasi. Mencoba Cloudinary sebagai cadangan…";
+            const retryData = await request("/api/video", {
+              method: "POST",
+              body: JSON.stringify({
+                prompt: text, mode: "img2video", first_frame: firstFrame,
+                seconds: seconds.value, aspect_ratio: ratio.value, force_provider: "cloudinary"
+              })
+            });
+            videoId = retryData.video_id || retryData.id || retryData.job_id;
+            if (!videoId) throw new Error("Cloudinary tidak mengembalikan ID tugas.");
+            provider = "cloudinary";
+            fallbackUsed = true;
+            attempt = -1;
+            continue;
+          }
+          throw pollError;
+        }
         const state = String(result.movie?.status || result.status || result.data?.status || "").toLowerCase();
         const videoUrl = result.movie?.url || result.url || result.data?.url || result.video_url || result.data?.video_url;
-        if ((fallbackUsed ? state === "done" : state === "completed") || videoUrl) {
+        if ((fallbackUsed ? state === "done" || state === "completed" : state === "completed") || videoUrl) {
           if (!videoUrl) throw new Error("Tugas selesai, tetapi URL video tidak tersedia dari penyedia.");
           preview.src = videoUrl;
           preview.hidden = false;
           download.href = videoUrl;
           download.hidden = false;
-          download.textContent = fallbackUsed ? "⬇ Buka / Unduh Video Teks" : "⬇ Buka / Unduh Video AI";
+          download.textContent = "⬇ Buka / Unduh Video AI";
           progress.value = 100;
-          status.textContent = fallbackUsed ? "Video teks animasi selesai. Ini bukan adegan sinematik AI." : "Video AI selesai dibuat. Jika unduhan tidak dimulai, buka video lalu gunakan menu browser.";
+          status.textContent = provider === "cloudinary"
+            ? "Video gerakan AI dari Cloudinary selesai. Jika unduhan tidak dimulai, buka video lalu gunakan menu browser."
+            : "Video AI selesai dibuat. Jika unduhan tidak dimulai, buka video lalu gunakan menu browser.";
           completed = true;
           break;
         }
         if (state === "failed" || state === "error" || state === "timeout") {
           throw new Error(result.message || result.error || "Pembuatan video gagal di penyedia.");
         }
-        status.textContent = "Video masih diproses (" + (attempt + 1) + "/75). Status: " + (state || "menunggu") + ".";
+        status.textContent = (provider === "cloudinary" ? "Cloudinary" : "Agnes") + " masih memproses video (" + (attempt + 1) + "/75). Status: " + (state || "menunggu") + ".";
       }
       if (!completed) status.textContent = "Video belum selesai dalam 10 menit. ID tugas: " + videoId + ". Coba periksa kembali nanti.";
     } catch (error) {
