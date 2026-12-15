@@ -34,7 +34,7 @@ async function createCloudinaryVideo(firstFrame, prompt, seconds, aspectRatio) {
   const response = await fetch("https://api.cloudinary.com/v2/video/" + encodeURIComponent(process.env.CLOUDINARY_CLOUD_NAME) + "/image_to_video/generate", {
     method: "POST",
     headers: { "Authorization": cloudinaryAuth(), "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, image_asset_id: uploaded.asset_id, duration, aspect_ratio: aspectRatio === "16:9" ? "16:9" : "9:16", resolution: "720p", generate_audio: false, enhance_prompt: true, folder: "dewasaai-generated" })
+    body: JSON.stringify({ prompt, image_asset_id: uploaded.asset_id, duration, aspect_ratio: aspectRatio === "16:9" ? "16:9" : "9:16", resolution: "720p", generate_audio: false, enhance_prompt: true })
   });
   const job = await readJson(response);
   const jobData = job.data || job;
