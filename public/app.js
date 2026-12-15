@@ -407,11 +407,11 @@ function runTargetedEdit(kind) {
   runImageAction("edit");
 }
 
-async function runImageAction(mode) {
+async function runImageAction(mode, retryReference = null) {
   const prompt = String(input.value || "").trim();
   const useSavedCharacter = mode === "generate" && useCharacter.checked && savedCharacter;
   const requestMode = (mode === "edit" || useSavedCharacter) ? "edit" : "generate";
-  const reference = useSavedCharacter ? savedCharacter : { base64: lastImageBase64, mimeType: lastImageMimeType };
+  const reference = retryReference || (useSavedCharacter ? savedCharacter : { base64: lastImageBase64, mimeType: lastImageMimeType });
   if (!prompt || generatingImage) {
     if (!prompt) bubble("assistant", "Tulis deskripsi gambar atau perubahan yang diinginkan.");
     return;
@@ -510,7 +510,7 @@ async function runImageAction(mode) {
       characterStatus.textContent = "Gambar Puter tampil, tetapi server gambar membatasi ekspor; fitur Karakter Saya belum bisa menyimpan gambar ini.";
     }
 
-    resultBox.textContent = "";
+    resultBox.replaceChildren();
     const img = document.createElement("img");
     img.src = blob ? URL.createObjectURL(blob) : puterImageUrl;
     img.alt = "Gambar hasil DewasaAI";
@@ -521,6 +521,19 @@ async function runImageAction(mode) {
     img.style.height = "auto";
     img.style.borderRadius = "12px";
     resultBox.append(img);
+    if (requestMode === "edit" && reference?.base64) {
+      const restoreButton = document.createElement("button");
+      restoreButton.type = "button";
+      restoreButton.textContent = "↶ Kembali ke foto asli";
+      restoreButton.style.marginTop = "10px";
+      restoreButton.addEventListener("click", () => {
+        lastImageBase64 = reference.base64;
+        lastImageMimeType = reference.mimeType || "image/jpeg";
+        renderCharacter();
+        bubble("assistant", "Foto referensi asli dipulihkan di perangkat. Hasil edit sebelumnya tidak menghapus file asli.");
+      });
+      resultBox.append(restoreButton);
+    }
   } catch (error) {
     const detail = String(error?.message || "Periksa koneksi dan konfigurasi layanan gambar.");
     const moderationRejected = /(?:3030|moderation|moderasi|content policy|safety filter)/i.test(detail);
@@ -529,8 +542,19 @@ async function runImageAction(mode) {
     resultBox.textContent = mode === "edit" && moderationRejected
       ? "Edit foto ditolak oleh moderasi AI. Moderasi tidak dapat dinonaktifkan. Foto asli tetap aman. Coba permintaan non-eksplisit, misalnya mengganti pakaian menjadi busana sopan, mengubah latar atau pencahayaan, atau menyesuaikan ekspresi dan pose biasa."
       : mode === "edit" && timedOut
-        ? "Pengeditan melewati batas waktu layanan AI. Foto asli tetap aman dan tidak dihapus. Tunggu sebentar sebelum mencoba lagi; jangan tekan tombol berulang kali karena permintaan sebelumnya mungkin masih diproses penyedia. Jika terus terjadi, layanan AI sedang lambat/tidak tersedia."
+        ? "Pengeditan melewati batas waktu layanan AI. Foto referensi asli tetap tersimpan di perangkat. Anda dapat mencoba lagi secara manual setelah menunggu; permintaan sebelumnya mungkin masih diproses penyedia."
         : (mode === "edit" ? "Gagal mengedit foto: " : "Gagal membuat gambar: ") + detail;
+    if (mode === "edit" && !moderationRejected && reference?.base64) {
+      const retryButton = document.createElement("button");
+      retryButton.type = "button";
+      retryButton.textContent = "⟳ Coba Lagi dengan Foto yang Sama";
+      retryButton.style.marginTop = "10px";
+      retryButton.addEventListener("click", () => {
+        input.value = prompt;
+        runImageAction(mode, { base64: reference.base64, mimeType: reference.mimeType || "image/jpeg" });
+      }, { once: true });
+      resultBox.append(retryButton);
+    }
   } finally {
     generatingImage = false;
     updateButtons();
