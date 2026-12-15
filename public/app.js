@@ -505,11 +505,12 @@ async function runImageAction(mode, retryReference = null) {
       resultBox.textContent = "Menyiapkan foto referensi di perangkat…";
       const sourceBlob = await (await fetch("data:" + (reference.mimeType || "image/jpeg") + ";base64," + reference.base64)).blob();
       const bitmap = await createImageBitmap(sourceBlob);
-      // Pose edits use a smaller reference to reduce mobile upload time and
-      // provider input work. Outfit/general edits retain the existing size.
-      const isPoseEdit = /^IMAGE EDIT TASK: Change the fictional adult character's BODY POSE/i.test(prompt);
-      const maxWidth = isPoseEdit ? 320 : 384;
-      const maxHeight = isPoseEdit ? 480 : 576;
+      // Fast edit mode: use a compact 320x480 reference for every edit.
+      // This reduces upload/transfer and preprocessing time on mobile, while
+      // preserving the original photo locally. Provider generation time still
+      // depends on its queue and model speed.
+      const maxWidth = 320;
+      const maxHeight = 480;
       const scale = Math.min(1, maxWidth / bitmap.width, maxHeight / bitmap.height);
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -518,7 +519,7 @@ async function runImageAction(mode, retryReference = null) {
       if (!context) { bitmap.close(); throw new Error("Browser tidak dapat menyiapkan foto untuk diedit."); }
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
-      const compressed = canvas.toDataURL("image/jpeg", isPoseEdit ? 0.68 : 0.78);
+      const compressed = canvas.toDataURL("image/jpeg", 0.68);
       payload.imageBase64 = compressed.split(",")[1];
       payload.imageMimeType = "image/jpeg";
     }
