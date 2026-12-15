@@ -384,17 +384,25 @@ async function runLocalQuickEdit() {
 
 
 function runTargetedEdit(kind) {
-  const detail = String(input.value || "").trim();
+  const confirmation = document.querySelector("#fictionalAdultConfirm");
+  if (!confirmation?.checked) {
+    bubble("assistant", "Centang konfirmasi bahwa gambar adalah karakter fiktif dewasa (18+) sebelum melanjutkan.");
+    return;
+  }
+  const typedDetail = String(input.value || "").trim();
+  const preset = kind === "outfit" ? String(document.querySelector("#outfitPreset")?.value || "") : "";
+  const detail = [preset, typedDetail].filter(Boolean).join("; ");
   if (!detail) {
     bubble("assistant", kind === "outfit"
-      ? "Tulis pakaian yang diinginkan, misalnya: ganti menjadi jaket denim biru dan celana hitam."
+      ? "Pilih preset pakaian atau tulis pakaian yang diinginkan pada kolom deskripsi."
       : "Tulis pose yang diinginkan, misalnya: berdiri tegak, satu tangan melambai, tubuh terlihat penuh.");
     input.focus();
     return;
   }
+  const safety = " The reference must depict a fictional adult character aged 18 or older. Do not transform a real person's photo. Keep the result non-explicit and fully covered; no nudity, transparent clothing, or exposed intimate parts.";
   const instruction = kind === "outfit"
-    ? "IMAGE EDIT TASK: Change ONLY the clothing/outfit to match this request: " + detail + ". Preserve the same adult subject's recognizable face, identity, hair, skin tone, body proportions, and the original camera framing. Keep anatomy natural. Do not change pose or background unless essential to fit the clothing."
-    : "IMAGE EDIT TASK: Change the subject's BODY POSE to match this request: " + detail + ". Preserve the same adult subject's recognizable face, identity, hair, skin tone, clothing style, and scene. Reposition the body and limbs naturally; do not merely zoom, crop, rotate, or add camera effects. Keep realistic anatomy and exactly one coherent body.";
+    ? "IMAGE EDIT TASK: Change ONLY the clothing/outfit to match this request: " + detail + ". Preserve the same fictional adult character's recognizable face, identity, hair, skin tone, body proportions, and original camera framing. Keep anatomy natural. Do not change pose or background unless essential to fit the clothing." + safety
+    : "IMAGE EDIT TASK: Change the fictional adult character's BODY POSE to match this request: " + detail + ". Preserve the same character's recognizable face, identity, hair, skin tone, clothing style, and scene. Reposition the body and limbs naturally; do not merely zoom, crop, rotate, or add camera effects. Keep realistic anatomy and exactly one coherent body." + safety;
   input.value = instruction;
   runImageAction("edit");
 }
