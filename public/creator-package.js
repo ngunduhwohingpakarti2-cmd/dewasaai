@@ -54,7 +54,6 @@
     "",
     "Catatan: Draf cepat dibuat di perangkat ini. Periksa fakta dan sesuaikan sebelum dipublikasikan."
   ].join("\n");
-  };
 
   const createPackage = async () => {
     const topic = String(topicEl?.value || "").trim();
