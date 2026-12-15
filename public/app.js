@@ -1124,7 +1124,7 @@ videoCopyBtn.addEventListener("click", async () => {
     motionWrap.className = "studio-field";
     const inAppFallbackHelp = document.createElement("small");
     inAppFallbackHelp.className = "creator-status";
-    inAppFallbackHelp.textContent = "Animasi tubuh membutuhkan layanan video AI. Jika antrean penuh, klip tidak dibuat; foto tetap tersimpan di timeline untuk dicoba lagi. Foto dikirim ke penyedia AI hanya saat Anda menekan tombol ini.";
+    inAppFallbackHelp.textContent = "Animasi tubuh membutuhkan layanan video AI. DewasaAI mencoba Agnes lalu beralih ke Cloudinary jika Agnes gagal; ketersediaan mengikuti konfigurasi dan kredit layanan. Foto dikirim ke penyedia AI hanya saat Anda menekan tombol ini.";
     motionWrap.append(animateBtn, motionStatus, motionPreview, motionDownload, inAppFallbackHelp);
 
     const captionLabel = document.createElement("label");
@@ -1338,8 +1338,8 @@ videoCopyBtn.addEventListener("click", async () => {
           audioSource.connect(destination);
           destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
         } catch (audioError) {
-          status.textContent = "Audio tidak dapat dibaca; video akan dirender tanpa narasi.";
           if (audioContext) { await audioContext.close().catch(() => {}); audioContext = null; }
+          throw new Error("Audio narasi gagal dibaca. Render dibatalkan agar video tidak menjadi bisu: " + (audioError.message || "format audio tidak didukung."));
         }
       }
 
