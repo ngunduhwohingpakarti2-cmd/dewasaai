@@ -1,0 +1,147 @@
+/* DewasaAI standalone local scene splitter.
+   Runs independently of the main app bundle and never calls an AI service. */
+(() => {
+  const init = () => {
+    const input = document.getElementById("sceneScript");
+    const button = document.getElementById("splitScriptBtn");
+    const status = document.getElementById("aiSceneStatus");
+    const list = document.getElementById("aiSceneList");
+    if (!input || !button || !status || !list || button.dataset.localSplitterReady) return;
+    button.dataset.localSplitterReady = "1";
+
+    const splitText = text => {
+      const normalized = String(text || "").replace(/\r/g, "\n").trim();
+      const blocks = normalized.split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
+      let units = [];
+      for (const block of (blocks.length > 1 ? blocks : normalized.split("\n").map(x => x.trim()).filter(Boolean))) {
+        const cleaned = block
+          .replace(/^\s*(?:(?:adegan|scene)\s*\d+\s*[:.)-]?|[-*•]|\d+[.)])\s*/i, "")
+          .replace(/\s+/g, " ").trim();
+        if (!cleaned || /^(?:storyboard|naskah|voice.?over|daftar shot|caption|judul)\s*:?$/i.test(cleaned)) continue;
+        const sentences = cleaned.match(/[^.!?]+(?:[.!?]+|$)/g) || [cleaned];
+        units.push(...sentences.map(x => x.trim()).filter(Boolean));
+      }
+      if (!units.length) units = [normalized];
+      const groups = [];
+      let current = "";
+      for (const unit of units) {
+        const candidate = current ? current + " " + unit : unit;
+        if (current && candidate.length > 260 && groups.length < 7) {
+          groups.push(current);
+          current = unit;
+        } else current = candidate;
+      }
+      if (current) groups.push(current);
+      while (groups.length > 8) {
+        const last = groups.pop();
+        groups[groups.length - 1] += " " + last;
+      }
+      return groups.filter(Boolean);
+    };
+
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const source = input.value.trim();
+      if (!source) {
+        status.textContent = "Tempel naskah video terlebih dahulu.";
+        input.focus();
+        return;
+      }
+      const scenes = splitText(source);
+      if (!scenes.length) {
+        status.textContent = "Naskah belum dapat dibagi. Periksa kembali teksnya.";
+        return;
+      }
+      list.replaceChildren();
+      const sceneData = scenes.map((narration, index) => ({
+        draftId: "browser-scene-" + Date.now() + "-" + index,
+        narration: narration.slice(0, 1200),
+        caption: narration.slice(0, 120),
+        seconds: Math.max(4, Math.min(12, Math.ceil(narration.length / 18))),
+        imageBlob: null,
+        imageUrl: null
+      }));
+      sceneData.forEach((scene, index) => {
+        const card = document.createElement("article");
+        card.className = "ai-scene-card";
+        const heading = document.createElement("b");
+        heading.textContent = "Adegan " + (index + 1);
+        const narrationLabel = document.createElement("label");
+        narrationLabel.textContent = "Narasi / dialog";
+        const narration = document.createElement("textarea");
+        narration.rows = 3;
+        narration.value = scene.narration;
+        narration.addEventListener("input", () => {
+          scene.narration = narration.value;
+          scene.caption = narration.value.slice(0, 120);
+          window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", {detail:{draftId:scene.draftId,narration:scene.narration,caption:scene.caption}}));
+        });
+        narrationLabel.append(narration);
+        const promptLabel = document.createElement("label");
+        promptLabel.textContent = "Panduan gambar";
+        const prompt = document.createElement("textarea");
+        prompt.rows = 2;
+        prompt.value = "Visual: " + scene.narration.slice(0, 180) + ". Jaga karakter dan gaya visual tetap konsisten.";
+        promptLabel.append(prompt);
+        const uploadLabel = document.createElement("label");
+        uploadLabel.className = "scene-image-upload";
+        uploadLabel.textContent = "Pilih gambar untuk adegan ini";
+        const upload = document.createElement("input");
+        upload.type = "file";
+        upload.accept = "image/*";
+        const image = document.createElement("img");
+        image.className = "ai-scene-image";
+        image.alt = "Gambar adegan " + (index + 1);
+        image.hidden = true;
+        const actions = document.createElement("div");
+        actions.className = "ai-scene-card-actions";
+        const listen = document.createElement("button");
+        listen.type = "button";
+        listen.textContent = "▶ Dengarkan narasi";
+        listen.addEventListener("click", () => {
+          if (!("speechSynthesis" in window)) { status.textContent = "Suara perangkat tidak didukung browser."; return; }
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(scene.narration);
+          utterance.lang = "id-ID";
+          window.speechSynthesis.speak(utterance);
+        });
+        const send = document.createElement("button");
+        send.type = "button";
+        send.textContent = "↓ Kirim ke Timeline";
+        send.disabled = true;
+        upload.addEventListener("change", () => {
+          const file = upload.files && upload.files[0];
+          if (!file) return;
+          if (!file.type.startsWith("image/")) { status.textContent = "Pilih file gambar yang valid."; return; }
+          scene.imageBlob = file;
+          if (scene.imageUrl) URL.revokeObjectURL(scene.imageUrl);
+          scene.imageUrl = URL.createObjectURL(file);
+          image.src = scene.imageUrl;
+          image.hidden = false;
+          send.disabled = false;
+          window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", {detail:{draftId:scene.draftId,imageBlob:file}}));
+          status.textContent = "Gambar adegan " + (index + 1) + " siap di perangkat.";
+        });
+        send.addEventListener("click", () => {
+          window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", {detail:{
+            draftId:scene.draftId,imageBlob:scene.imageBlob,caption:scene.caption,narration:scene.narration,seconds:scene.seconds
+          }}));
+          status.textContent = "Adegan " + (index + 1) + " dikirim ke timeline Studio Produksi.";
+        });
+        uploadLabel.append(upload);
+        actions.append(listen, send);
+        card.append(heading, narrationLabel, promptLabel, uploadLabel, actions, image);
+        list.append(card);
+        window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", {detail:{
+          draftId:scene.draftId,caption:scene.caption,narration:scene.narration,seconds:scene.seconds
+        }}));
+      });
+      status.textContent = scenes.length + " adegan berhasil dibuat langsung di browser. AI tidak diperlukan untuk pemecahan naskah.";
+      const section = document.querySelector(".ai-scene-studio");
+      if (section) section.scrollIntoView({behavior:"smooth",block:"start"});
+    }, true);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, {once:true});
+  else init();
+})();
