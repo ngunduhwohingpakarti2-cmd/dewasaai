@@ -101,7 +101,10 @@ connectPuterBtn.addEventListener("click", async () => {
 if (window.puter?.auth?.isSignedIn?.()) refreshPuterStatus();
 
 function hasAgeConfirmation() {
-  try { return localStorage.getItem("dewasaai-adult") === "yes"; }
+  try {
+    if (localStorage.getItem("dewasaai-adult") === "yes") return true;
+  } catch {}
+  try { return document.cookie.split(";").some(item => item.trim() === "dewasaai-adult=yes"); }
   catch { return false; }
 }
 
@@ -121,11 +124,8 @@ enterBtn.addEventListener("click", () => {
     alert("Centang konfirmasi usia 18+ terlebih dahulu.");
     return;
   }
-  try {
-    localStorage.setItem("dewasaai-adult", "yes");
-  } catch {
-    // Keep this session usable even if browser storage is unavailable.
-  }
+  try { localStorage.setItem("dewasaai-adult", "yes"); } catch {}
+  try { document.cookie = "dewasaai-adult=yes; Max-Age=31536000; Path=/; SameSite=Lax"; } catch {}
   showMainApp();
 });
 
@@ -436,6 +436,9 @@ document.querySelector("#incomeForm").addEventListener("submit", event => {
   } catch { document.querySelector("#incomeSummary").textContent = "Penyimpanan browser penuh; catatan tidak tersimpan."; }
 });
 renderIncomeEntries();
+window.dewasaaiSubmitCreatorForm = () => {
+  creatorForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+};
 creatorForm.addEventListener("submit", async event => {
   event.preventDefault();
   const topic = creatorTopic.value.trim();
