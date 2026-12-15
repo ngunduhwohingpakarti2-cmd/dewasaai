@@ -350,8 +350,22 @@ async function runImageAction(mode) {
       aspectRatio: "portrait"
     };
     if (requestMode === "edit") {
-      payload.imageBase64 = reference.base64;
-      payload.imageMimeType = reference.mimeType || "image/jpeg";
+      // Send a smaller, browser-compressed reference to reduce upload time and
+      // image-model input cost. Keep the saved original untouched on-device.
+      resultBox.textContent = "Menyiapkan foto referensi di perangkat…";
+      const sourceBlob = await (await fetch("data:" + (reference.mimeType || "image/jpeg") + ";base64," + reference.base64)).blob();
+      const bitmap = await createImageBitmap(sourceBlob);
+      const scale = Math.min(1, 384 / bitmap.width, 576 / bitmap.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) { bitmap.close(); throw new Error("Browser tidak dapat menyiapkan foto untuk diedit."); }
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const compressed = canvas.toDataURL("image/jpeg", 0.78);
+      payload.imageBase64 = compressed.split(",")[1];
+      payload.imageMimeType = "image/jpeg";
     }
     let blob;
     if (requestMode === "generate" && !useSavedCharacter) {
@@ -376,6 +390,7 @@ async function runImageAction(mode) {
       if (!blob && puterResult.imageUrl) window.__dewasaaiPuterImageUrl = puterResult.imageUrl;
     } else {
       // Existing image-edit route is retained separately from fal text-to-image.
+      resultBox.textContent = "Foto sudah siap. AI sedang mengedit; proses bisa memerlukan beberapa menit…";
       const response = await fetch(IMAGE_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -414,9 +429,13 @@ async function runImageAction(mode) {
   } catch (error) {
     const detail = String(error?.message || "Periksa koneksi dan konfigurasi layanan gambar.");
     const moderationRejected = /(?:3030|moderation|moderasi|content policy|safety filter)/i.test(detail);
+    const timedOut = /(?:signal timed out|timed out|timeout|time.?out|aborted)/i.test(detail) ||
+      error?.name === "TimeoutError" || error?.name === "AbortError";
     resultBox.textContent = mode === "edit" && moderationRejected
-      ? "Edit foto ditolak oleh moderasi AI. Moderasi tidak dapat dinonaktifkan. Foto asli tetap aman. Coba permintaan non-eksplisit, misalnya mengganti pakaian menjadi busana sopan, mengubah latar atau pencahayaan, atau menyesuaikan ekspresi dan pose biasa. "
-      : (mode === "edit" ? "Gagal mengedit foto: " : "Gagal membuat gambar: ") + detail;
+      ? "Edit foto ditolak oleh moderasi AI. Moderasi tidak dapat dinonaktifkan. Foto asli tetap aman. Coba permintaan non-eksplisit, misalnya mengganti pakaian menjadi busana sopan, mengubah latar atau pencahayaan, atau menyesuaikan ekspresi dan pose biasa."
+      : mode === "edit" && timedOut
+        ? "Pengeditan melewati batas waktu layanan AI. Foto asli tetap aman dan tidak dihapus. Tunggu sebentar sebelum mencoba lagi; jangan tekan tombol berulang kali karena permintaan sebelumnya mungkin masih diproses penyedia. Jika terus terjadi, layanan AI sedang lambat/tidak tersedia."
+        : (mode === "edit" ? "Gagal mengedit foto: " : "Gagal membuat gambar: ") + detail;
   } finally {
     generatingImage = false;
     updateButtons();
