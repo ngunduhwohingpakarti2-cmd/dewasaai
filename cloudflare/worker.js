@@ -116,12 +116,15 @@ export default {
     } catch (error) {
       const message = error && error.message ? error.message : "Gagal membuat gambar.";
       const flagged = /3030|flagged|sexual|moderation|safety/i.test(message);
+      const timedOut = /signal timed out|timed out|timeout|deadline exceeded|aborted/i.test(message);
       return json({
         error: flagged
           ? "Permintaan ditolak oleh moderasi model (kode 3030). Prompt dikirim tanpa tambahan otomatis dari Worker. Coba deskripsi non-eksplisit; moderasi tidak dapat dinonaktifkan."
-          : message,
-        code: flagged ? "MODEL_MODERATION" : "IMAGE_GENERATION_ERROR"
-      }, flagged ? 422 : 500);
+          : timedOut
+            ? "Layanan AI melewati batas waktu saat memproses foto. Foto asli tidak diubah. Tunggu sebentar sebelum mencoba lagi."
+            : message,
+        code: flagged ? "MODEL_MODERATION" : timedOut ? "AI_TIMEOUT" : "IMAGE_GENERATION_ERROR"
+      }, flagged ? 422 : timedOut ? 504 : 500);
     }
   }
 };
