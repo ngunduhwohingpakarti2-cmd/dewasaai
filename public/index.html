@@ -231,11 +231,23 @@
         <small class="image-note">Tulis deskripsi lalu tekan tombol ini untuk menyusun prompt tanpa koneksi layanan berbayar.</small>
         <button id="quickEditBtn" type="button" class="image-button" disabled>⚡ Edit Cepat di HP (Lokal)</button>
         <small class="image-note">Mengatur pencahayaan dan warna langsung di perangkat. Tidak mengunggah foto dan tidak memakai kredit AI.</small>
-        <button id="outfitBtn" type="button" class="image-button" disabled>👕 Ganti Pakaian dengan AI</button>
-        <small class="image-note">Unggah foto, tulis pakaian yang diinginkan, lalu tekan tombol ini. Foto dikirim ke layanan AI DewasaAI yang sudah digunakan untuk edit.</small>
+        <label class="studio-field">Preset pakaian karakter fiktif dewasa
+          <select id="outfitPreset">
+            <option value="">Pilih preset (opsional)</option>
+            <option value="busana kasual: kaus polos dan celana panjang">Kasual</option>
+            <option value="busana formal: blazer rapi dan celana bahan">Formal</option>
+            <option value="busana olahraga tertutup dan sopan">Olahraga</option>
+            <option value="busana pantai non-eksplisit: pakaian renang tertutup">Pakaian pantai</option>
+            <option value="lingerie dewasa non-eksplisit, tetap tertutup pada bagian intim">Lingerie non-eksplisit</option>
+            <option value="kostum cosplay fantasi yang tidak transparan">Cosplay</option>
+          </select>
+        </label>
+        <label class="use-character"><input id="fictionalAdultConfirm" type="checkbox"> Saya memastikan gambar ini adalah karakter fiktif dewasa (18+), bukan foto orang nyata.</label>
+        <small class="image-note">Gunakan hanya karakter fiktif dewasa. Fitur ini tidak menanggalkan pakaian atau membuat ketelanjangan. Foto referensi dikirim ke layanan AI DewasaAI saat Anda menekan tombol edit.</small>
+        <button id="outfitBtn" type="button" class="image-button" disabled>👕 Terapkan Pakaian AI</button>
         <button id="editBtn" type="button" class="image-button" disabled>✎ Edit Foto AI Umum</button>
-        <button id="poseBtn" type="button" class="pose-button" disabled>🧍 Ubah Pose Tubuh dengan AI</button>
-        <small class="image-note">Tulis pose yang diinginkan pada kolom deskripsi. Model akan mencoba mengubah posisi tubuh, bukan efek kamera.</small>
+        <button id="poseBtn" type="button" class="pose-button" disabled>🧍 Ubah Pose Karakter AI</button>
+        <small class="image-note">Tulis pose pada kolom deskripsi. Model akan mencoba mengubah posisi tubuh, bukan sekadar efek kamera. Gunakan hanya karakter fiktif dewasa.</small>
       </form>
     </main>
   </div>
