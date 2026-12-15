@@ -157,7 +157,7 @@ async function refreshStatus() {
     const response = await fetch("/api/status");
     const data = await response.json();
     status.textContent = data.configured ? "AI terhubung" : "AI belum diatur";
-    side.textContent = (data.configured ? `Teks: ${data.model}` : "Teks AI belum diatur") + " · " + (data.imageConfigured ? "Gambar: fal siap" : "Gambar: FAL_KEY belum diatur di Vercel");
+    side.textContent = (data.configured ? `Teks: ${data.model}` : "Teks AI belum diatur") + " · " + (data.imageConfigured ? `Gambar: ${data.imageModel || "Agnes siap"}` : "Gambar: AGNES_API_KEY belum diatur di Vercel");
   } catch {
     status.textContent = "Server tidak terhubung";
     side.textContent = "Server tidak terhubung";
@@ -333,7 +333,7 @@ async function runImageAction(mode) {
     }
     let blob;
     if (requestMode === "generate" && !useSavedCharacter) {
-      resultBox.textContent = "Menghubungi fal FLUX Schnell…";
+      resultBox.textContent = "Menghubungi Agnes Image 2.1 Flash…";
       const response = await fetch("/api/image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -342,7 +342,7 @@ async function runImageAction(mode) {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || `Server fal merespons kode ${response.status}.`);
+        throw new Error(data.error || `Server generator Agnes merespons kode ${response.status}.`);
       }
       blob = await response.blob();
     } else if (useSavedCharacter) {
