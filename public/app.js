@@ -1098,7 +1098,7 @@ videoCopyBtn.addEventListener("click", async () => {
     motionWrap.className = "studio-field";
     const inAppFallbackHelp = document.createElement("small");
     inAppFallbackHelp.className = "creator-status";
-    inAppFallbackHelp.textContent = "Jika layanan AI sibuk atau gagal, DewasaAI otomatis membuat klip cadangan di perangkat ini. Foto tidak dikirim ke situs lain. Cadangan lokal memakai gerak kamera, bukan gerak tubuh AI.";
+    inAppFallbackHelp.textContent = "Animasi tubuh membutuhkan layanan video AI. Jika antrean penuh, klip tidak dibuat; foto tetap tersimpan di timeline untuk dicoba lagi. Foto dikirim ke penyedia AI hanya saat Anda menekan tombol ini.";
     motionWrap.append(animateBtn, motionStatus, motionPreview, motionDownload, inAppFallbackHelp);
 
     const captionLabel = document.createElement("label");
@@ -1264,6 +1264,15 @@ videoCopyBtn.addEventListener("click", async () => {
     if (!ready.length) {
       status.textContent = "Pilih gambar untuk minimal satu adegan terlebih dahulu.";
       return;
+    }
+    const hasNarration = ready.some(scene => String(scene.narration || scene.caption || "").trim());
+    if (hasNarration && (!audioInput.files || !audioInput.files[0])) {
+      status.textContent = "Membuat audio narasi otomatis sebelum render…";
+      await createProductionAudio();
+      if (!audioInput.files || !audioInput.files[0]) {
+        status.textContent = "Render dihentikan agar video tidak bisu. Audio narasi belum berhasil dibuat; periksa kuota/layanan TTS lalu coba lagi.";
+        return;
+      }
     }
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
       status.textContent = "Browser ini belum mendukung perekaman canvas. Coba Chrome versi terbaru.";
