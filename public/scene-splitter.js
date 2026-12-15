@@ -134,9 +134,29 @@
         card.append(heading, narrationLabel, promptLabel, uploadLabel, actions, image);
         list.append(card);
         const transfer = {draftId:scene.draftId,caption:scene.caption,narration:scene.narration,seconds:scene.seconds};
-        window.dewasaaiPendingProductionScenes = window.dewasaaiPendingProductionScenes || [];
-        window.dewasaaiPendingProductionScenes.push(transfer);
-        window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", {detail:transfer}));
+        const deliverToStudio = attempt => {
+          const root = document.getElementById("productionScenes");
+          const before = root ? root.querySelectorAll(".production-scene").length : 0;
+          window.dewasaaiPendingProductionScenes = window.dewasaaiPendingProductionScenes || [];
+          if (!window.dewasaaiPendingProductionScenes.some(item => item.draftId === transfer.draftId)) {
+            window.dewasaaiPendingProductionScenes.push(transfer);
+          }
+          window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", {detail:transfer}));
+          requestAnimationFrame(() => {
+            const after = root ? root.querySelectorAll(".production-scene").length : 0;
+            if (root && after > before) {
+              window.dewasaaiPendingProductionScenes = (window.dewasaaiPendingProductionScenes || [])
+                .filter(item => item.draftId !== transfer.draftId);
+              return;
+            }
+            if (attempt < 8) {
+              setTimeout(() => deliverToStudio(attempt + 1), 150);
+            } else {
+              status.textContent = "Adegan " + (index + 1) + " belum terdeteksi di timeline. Muat ulang halaman lalu pecahkan naskah sekali lagi.";
+            }
+          });
+        };
+        deliverToStudio(0);
       });
       status.textContent = scenes.length + " adegan berhasil dibuat dan dikirim ke Studio Produksi Video. Lihat timeline di bawah.";
       const section = document.querySelector(".production-studio");
