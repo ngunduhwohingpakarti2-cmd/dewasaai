@@ -1,6 +1,53 @@
 
 const BASE_URL = "https://apihub.agnes-ai.com";
 const MODEL = "agnes-video-2.5-flash";
+const crypto = require("crypto");
+
+function cloudinaryReady() {
+  return Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
+}
+function cloudinaryAuth() {
+  return "Basic " + Buffer.from(process.env.CLOUDINARY_API_KEY + ":" + process.env.CLOUDINARY_API_SECRET).toString("base64");
+}
+async function createCloudinaryVideo(firstFrame, prompt, seconds, aspectRatio) {
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(firstFrame);
+  if (!match) throw new Error("Foto referensi Cloudinary tidak valid.");
+  const mime = match[1];
+  const bytes = Buffer.from(match[2], "base64");
+  if (!bytes.length || bytes.length > 4 * 1024 * 1024) throw new Error("Ukuran foto harus maksimal 4 MB.");
+  const timestamp = Math.floor(Date.now() / 1000);
+  const publicId = "dewasaai-" + crypto.randomBytes(10).toString("hex");
+  const folder = "dewasaai-inputs";
+  const signatureParams = "folder=" + folder + "&public_id=" + publicId + "&timestamp=" + timestamp;
+  const signature = crypto.createHash("sha1").update(signatureParams + process.env.CLOUDINARY_API_SECRET).digest("hex");
+  const form = new FormData();
+  form.append("file", new Blob([bytes], { type: mime }), "reference." + (mime.split("/")[1] || "jpg"));
+  form.append("api_key", process.env.CLOUDINARY_API_KEY);
+  form.append("timestamp", String(timestamp));
+  form.append("folder", folder);
+  form.append("public_id", publicId);
+  form.append("signature", signature);
+  const uploadResponse = await fetch("https://api.cloudinary.com/v1_1/" + encodeURIComponent(process.env.CLOUDINARY_CLOUD_NAME) + "/image/upload", { method: "POST", body: form });
+  const uploaded = await readJson(uploadResponse);
+  if (!uploadResponse.ok || !uploaded.asset_id) throw new Error(uploaded.error?.message || "Cloudinary gagal menerima foto (HTTP " + uploadResponse.status + ").");
+  const duration = [4, 6, 8].reduce((best, value) => Math.abs(value - Number(seconds)) < Math.abs(best - Number(seconds)) ? value : best, 4);
+  const response = await fetch("https://api.cloudinary.com/v2/video/" + encodeURIComponent(process.env.CLOUDINARY_CLOUD_NAME) + "/image_to_video/generate", {
+    method: "POST",
+    headers: { "Authorization": cloudinaryAuth(), "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt, image_asset_id: uploaded.asset_id, duration, aspect_ratio: aspectRatio === "16:9" ? "16:9" : "9:16", resolution: "720p", generate_audio: false, enhance_prompt: true, folder: "dewasaai-generated" })
+  });
+  const job = await readJson(response);
+  const jobData = job.data || job;
+  if (!response.ok || !jobData.job_id) throw new Error(job.message || jobData.message || "Cloudinary Image to Video menolak permintaan (HTTP " + response.status + ").");
+  return { video_id: jobData.job_id, provider: "cloudinary", status: jobData.status || "pending" };
+}
+async function getCloudinaryVideo(jobId) {
+  const response = await fetch("https://api.cloudinary.com/v2/video/" + encodeURIComponent(process.env.CLOUDINARY_CLOUD_NAME) + "/image_to_video/generate/" + encodeURIComponent(jobId), { method: "GET", headers: { "Authorization": cloudinaryAuth() } });
+  const result = await readJson(response);
+  const data = result.data || result;
+  if (!response.ok) throw new Error(data.message || "Cloudinary gagal memeriksa status (HTTP " + response.status + ").");
+  return { ...data, status: data.status, url: data.url || data.secure_url || null, provider: "cloudinary" };
+}
 
 async function readJson(response) {
   return response.json().catch(() => ({}));
@@ -60,12 +107,18 @@ export default async function handler(req, res) {
       const data = await readJson(upstream);
       if (!upstream.ok) {
         const message = data.message || data.error || "Penyedia menolak permintaan video.";
-        return res.status(upstream.status).json({
-          error: message,
-          code: data.code || data.error_code || null
-        });
+        const queueFull = upstream.status === 429 || upstream.status === 503 || /queue.?full|queue is full|antrean.*penuh|busy|overload|unavailable/i.test(String(message) + " " + String(data.code || ""));
+        if (mode === "keyframe" && queueFull && cloudinaryReady()) {
+          try {
+            const fallback = await createCloudinaryVideo(firstFrame, prompt, Number(seconds), aspectRatio);
+            return res.status(200).json({ ...fallback, fallback_from: "agnes", message: "Agnes sedang sibuk. Permintaan dialihkan ke Cloudinary." });
+          } catch (fallbackError) {
+            return res.status(502).json({ error: message + " Cadangan Cloudinary juga gagal: " + (fallbackError.message || "kesalahan tidak diketahui"), code: data.code || null });
+          }
+        }
+        return res.status(upstream.status).json({ error: message, code: data.code || data.error_code || null, fallback: mode === "keyframe" && !cloudinaryReady() ? "cloudinary_not_configured" : null });
       }
-      return res.status(200).json(data);
+      return res.status(200).json({ ...data, provider: "agnes" });
     } catch (error) {
       return res.status(502).json({ error: "Tidak dapat menghubungi layanan video Agnes: " + (error.message || "network error") });
     }
@@ -74,6 +127,11 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     const videoId = String(req.query?.video_id || "").trim();
     if (!videoId || videoId.length > 200) return res.status(400).json({ error: "video_id tidak valid." });
+    if (req.query?.provider === "cloudinary") {
+      if (!cloudinaryReady()) return res.status(503).json({ error: "Kredensial Cloudinary belum lengkap." });
+      try { return res.status(200).json(await getCloudinaryVideo(videoId)); }
+      catch (error) { return res.status(502).json({ error: error.message || "Gagal memeriksa Cloudinary." }); }
+    }
     try {
       const url = BASE_URL + "/agnesapi?video_id=" + encodeURIComponent(videoId) + "&model_name=" + encodeURIComponent(MODEL);
       const upstream = await fetch(url, {
