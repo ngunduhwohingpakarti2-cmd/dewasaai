@@ -390,7 +390,11 @@ async function runImageAction(mode) {
     img.style.borderRadius = "12px";
     resultBox.append(img);
   } catch (error) {
-    resultBox.textContent = (mode === "edit" ? "Gagal mengedit foto: " : "Gagal membuat gambar: ") + (error.message || "Periksa Worker Cloudflare.");
+    const detail = String(error?.message || "Periksa koneksi dan konfigurasi layanan gambar.");
+    const moderationRejected = /(?:3030|moderation|moderasi|content policy|safety filter)/i.test(detail);
+    resultBox.textContent = mode === "edit" && moderationRejected
+      ? "Edit foto ditolak oleh moderasi AI. Moderasi tidak dapat dinonaktifkan. Foto asli tetap aman. Coba permintaan non-eksplisit, misalnya mengganti pakaian menjadi busana sopan, mengubah latar atau pencahayaan, atau menyesuaikan ekspresi dan pose biasa. "
+      : (mode === "edit" ? "Gagal mengedit foto: " : "Gagal membuat gambar: ") + detail;
   } finally {
     generatingImage = false;
     updateButtons();
