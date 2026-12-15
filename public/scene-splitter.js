@@ -141,7 +141,13 @@
           if (!window.dewasaaiPendingProductionScenes.some(item => item.draftId === transfer.draftId)) {
             window.dewasaaiPendingProductionScenes.push(transfer);
           }
-          window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", {detail:transfer}));
+          // Prefer the direct production bridge; CustomEvent remains a compatibility fallback.
+          if (typeof window.dewasaaiImportProductionScene === "function") {
+            try { window.dewasaaiImportProductionScene(transfer); }
+            catch (error) { console.error("DewasaAI direct scene import failed", error); }
+          } else {
+            window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", {detail:transfer}));
+          }
           requestAnimationFrame(() => {
             const after = root ? root.querySelectorAll(".production-scene").length : 0;
             if (root && after > before) {
