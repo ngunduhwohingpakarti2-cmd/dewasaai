@@ -64,7 +64,7 @@ async function saveCharacterRecord(record) {
       tx.onabort = () => reject(tx.error || new Error("Penyimpanan foto dibatalkan."));
     });
   } finally { db.close(); }
-  try { await saveCharacterRecord(record); } catch {}
+  try { localStorage.setItem("dewasaai-character", JSON.stringify(record)); } catch {}
 }
 async function readCharacterRecord() {
   const db = await openCharacterDb();
