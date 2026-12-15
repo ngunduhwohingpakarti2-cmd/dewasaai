@@ -1,6 +1,7 @@
 // Text-to-image via Agnes AI. FAL is intentionally not called because its account balance is exhausted.
 const BASE_URL = "https://apihub.agnes-ai.com";
 const MODEL = "agnes-image-2.1-flash";
+// Fast mode: request a lighter portrait output to reduce generation and transfer time.
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -45,7 +46,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         model: MODEL,
         prompt,
-        size: "1024x1536",
+        size: "512x768",
         n: 1,
         extra_body: { response_format: "url" }
       }),
@@ -93,6 +94,7 @@ export default async function handler(req, res) {
     res.setHeader("Content-Type", contentType);
     res.setHeader("Content-Length", String(imageBuffer.length));
     res.setHeader("X-DewasaAI-Image-Model", MODEL);
+    res.setHeader("X-DewasaAI-Image-Size", "512x768");
     return res.status(200).send(imageBuffer);
   } catch (error) {
     const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
