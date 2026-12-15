@@ -96,7 +96,7 @@ async function deleteCharacterRecord() {
       tx.onerror = () => reject(tx.error || new Error("Gagal menghapus foto karakter."));
     });
   } finally { db.close(); }
-  try { await deleteCharacterRecord(); } catch {}
+  try { localStorage.removeItem("dewasaai-character"); } catch {}
 }
 
 function renderCharacter() {
@@ -816,7 +816,7 @@ chatPhotoFile.addEventListener("change", async () => {
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "Hapus foto";
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", async () => {
       lastImageBase64 = null;
       attachedChatPhoto = null;
       pendingCharacter = null;
