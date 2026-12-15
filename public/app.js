@@ -10,6 +10,7 @@ const input = document.querySelector("#prompt");
 const messages = document.querySelector("#messages");
 const sendBtn = document.querySelector("#sendBtn");
 const imageBtn = document.querySelector("#imageBtn");
+const eroqImageBtn = document.querySelector("#eroqImageBtn");
 const editBtn = document.querySelector("#editBtn");
 const poseBtn = document.querySelector("#poseBtn");
 const chatPhotoBtn = document.querySelector("#chatPhotoBtn");
@@ -167,6 +168,7 @@ async function refreshStatus() {
 function updateButtons() {
   sendBtn.disabled = sending;
   imageBtn.disabled = generatingImage;
+  if (eroqImageBtn) eroqImageBtn.disabled = generatingImage;
   editBtn.disabled = generatingImage || !lastImageBase64;
   poseBtn.disabled = generatingImage || (!lastImageBase64 && !savedCharacter?.base64);
 }
@@ -294,6 +296,35 @@ async function generateWithPuter(prompt, reference) {
     return { blob: null, imageUrl: image.src };
   }
 }
+
+
+async function runEroqCharacterGeneration() {
+  const prompt=String(input.value||"").trim();
+  if(!prompt||generatingImage){if(!prompt)bubble("assistant","Tulis deskripsi karakter fiksi dewasa terlebih dahulu.");return}
+  generatingImage=true;updateButtons();input.value="";input.style.height="auto";
+  bubble("user","Karakter fiksi dewasa via Eroq: "+prompt);
+  const box=bubble("assistant","Mengirim deskripsi karakter fiksi ke Eroq…");
+  try {
+    const createdResponse=await fetch("/api/eroq-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt}),signal:AbortSignal.timeout(35000)});
+    const created=await createdResponse.json().catch(()=>({}));
+    if(!createdResponse.ok)throw new Error(created.error||"Eroq gagal menerima permintaan.");
+    if(!created.jobId)throw new Error("Eroq tidak memberikan ID tugas.");
+    let result=null;
+    for(let attempt=0;attempt<40;attempt++){
+      await new Promise(resolve=>setTimeout(resolve,3000));
+      const response=await fetch("/api/eroq-image?job_id="+encodeURIComponent(created.jobId),{cache:"no-store"});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"Gagal mengambil hasil Eroq.");
+      if(data.status==="succeeded"&&data.imageBase64){result=data;break}
+      box.textContent="Eroq sedang memproses ("+(attempt+1)+"/40), status: "+(data.phase||data.status||"menunggu")+".";
+    }
+    if(!result)throw new Error("Belum selesai dalam 2 menit. Periksa riwayat tugas Eroq sebelum mengirim ulang.");
+    const img=document.createElement("img");img.src="data:"+(result.mimeType||"image/webp")+";base64,"+result.imageBase64;img.alt="Karakter fiksi dewasa hasil Eroq";img.loading="lazy";img.style.cssText="display:block;width:100%;max-width:640px;height:auto;border-radius:12px";
+    box.textContent="Karakter fiksi selesai dibuat melalui Eroq. Mode privat digunakan.";box.append(img);
+  }catch(e){box.textContent="Gagal membuat karakter via Eroq: "+(e?.message||"Periksa API dan saldo kredit.")}
+  finally{generatingImage=false;updateButtons();messages.scrollTop=messages.scrollHeight}
+}
+if(eroqImageBtn)eroqImageBtn.addEventListener("click",runEroqCharacterGeneration);
 
 async function runImageAction(mode) {
   const prompt = String(input.value || "").trim();
