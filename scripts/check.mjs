@@ -207,7 +207,7 @@ check("Eroq generator UI is text-only and cache refreshed", () => {
   assert.match(html, /Susun Prompt Karakter Gratis \(Lokal\)/);
   assert.match(html, /tidak menghubungi Eroq/);
   assert.match(status, /eroqImageConfigured/);
-  assert.match(sw, /dewasaai-v49/);
+  assert.match(sw, /dewasaai-v50/);
 });
 
 console.log(`\nHasil: ${passed.length} lulus, ${failures.length} gagal.`);
