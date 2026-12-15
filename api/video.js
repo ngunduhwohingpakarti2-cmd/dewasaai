@@ -57,11 +57,6 @@ async function readJson(response) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const apiKey = process.env.AGNES_API_KEY;
-  if (!apiKey) {
-    return res.status(503).json({
-      error: "Integrasi video belum diaktifkan. Tambahkan AGNES_API_KEY pada Vercel Environment Variables, lalu deploy ulang."
-    });
-  }
 
   if (req.method === "POST") {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
@@ -84,6 +79,29 @@ export default async function handler(req, res) {
     const firstFrame = typeof body.first_frame === "string" ? body.first_frame : "";
     if (mode === "keyframe" && (!firstFrame.startsWith("data:image/") || firstFrame.length > 5_500_000)) {
       return res.status(400).json({ error: "Foto referensi tidak valid atau terlalu besar (maksimal sekitar 4 MB)."});
+    }
+
+    // Allow the browser to explicitly retry the same still image through
+    // Cloudinary after Agnes rejects or later fails its accepted job.
+    if (mode === "keyframe" && body.force_provider === "cloudinary") {
+      if (!cloudinaryReady()) return res.status(503).json({ error: "Cadangan Cloudinary belum siap: periksa konfigurasi akun Cloudinary." });
+      try {
+        const fallback = await createCloudinaryVideo(firstFrame, prompt, Number(seconds), aspectRatio);
+        return res.status(200).json({ ...fallback, fallback_from: "manual_retry", message: "Permintaan dialihkan langsung ke Cloudinary." });
+      } catch (error) {
+        return res.status(502).json({ error: "Cloudinary gagal membuat video: " + (error.message || "kesalahan tidak diketahui") });
+      }
+    }
+    if (!apiKey) {
+      if (mode === "keyframe" && cloudinaryReady()) {
+        try {
+          const fallback = await createCloudinaryVideo(firstFrame, prompt, Number(seconds), aspectRatio);
+          return res.status(200).json({ ...fallback, fallback_from: "agnes_not_configured", message: "Agnes belum dikonfigurasi. Menggunakan Cloudinary." });
+        } catch (error) {
+          return res.status(502).json({ error: "Agnes belum dikonfigurasi dan Cloudinary gagal: " + (error.message || "kesalahan tidak diketahui") });
+        }
+      }
+      return res.status(503).json({ error: "Integrasi video belum aktif. Periksa AGNES_API_KEY atau konfigurasi Cloudinary." });
     }
 
     try {
@@ -149,7 +167,8 @@ export default async function handler(req, res) {
     if (!videoId || videoId.length > 200) return res.status(400).json({ error: "video_id tidak valid." });
     if (req.query?.provider === "cloudinary") {
       if (!cloudinaryReady()) return res.status(503).json({ error: "Kredensial Cloudinary belum lengkap." });
-      try { return res.status(200).json(await getCloudinaryVideo(videoId)); }
+      if (!apiKey) return res.status(503).json({ error: "AGNES_API_KEY belum tersedia untuk memeriksa status Agnes." });
+    try { return res.status(200).json(await getCloudinaryVideo(videoId)); }
       catch (error) { return res.status(502).json({ error: error.message || "Gagal memeriksa Cloudinary." }); }
     }
     try {
