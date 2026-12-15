@@ -1078,8 +1078,8 @@ videoCopyBtn.addEventListener("click", async () => {
         motionStatus.textContent = "Klip gerak AI selesai. Pratinjau dan unduh klip di bawah ini.";
       } catch (error) {
         const message = String(error.message || "Periksa koneksi dan layanan Agnes.");
-        if (/queue[_ ]full|video queue is full/i.test(message)) {
-          motionStatus.textContent = "Antrean AI penuh. Membuat klip foto bergerak lokal sebagai cadangan…";
+        {
+          motionStatus.textContent = "Layanan AI tidak tersedia atau antreannya penuh. Membuat klip cadangan langsung di DewasaAI…";
           try {
             if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
               throw new Error("Browser ini belum mendukung perekaman video lokal. Coba Chrome terbaru.");
@@ -1169,24 +1169,10 @@ videoCopyBtn.addEventListener("click", async () => {
 
     const motionWrap = document.createElement("div");
     motionWrap.className = "studio-field";
-    const wanFallback = document.createElement("a");
-    wanFallback.className = "production-download";
-    wanFallback.href = "https://wan2.video/wan2.2-s2v";
-    wanFallback.target = "_blank";
-    wanFallback.rel = "noopener noreferrer";
-    wanFallback.textContent = "Coba cadangan gratis Wan 2.2 (gerak tubuh + suara)";
-    wanFallback.title = "Buka demo publik Wan 2.2 S2V. Pilih foto adegan dan file audio narasi di halaman tersebut.";
-    const wanImageFallback = document.createElement("a");
-    wanImageFallback.className = "production-download";
-    wanImageFallback.href = "https://wan2.video/wan2-2-free";
-    wanImageFallback.target = "_blank";
-    wanImageFallback.rel = "noopener noreferrer";
-    wanImageFallback.textContent = "Cadangan Wan 2.2 (foto + deskripsi gerakan)";
-    wanImageFallback.title = "Buka demo publik Wan 2.2 Image-to-Video untuk gerakan karakter dari foto.";
-    const wanHelp = document.createElement("small");
-    wanHelp.className = "creator-status";
-    wanHelp.textContent = "Jika Agnes penuh: buka S2V, unggah foto adegan dan audio narasi (MP3/WAV/M4A), lalu buat video. Alternatif I2V memakai foto + prompt gerakan. Demo gratis memakai antrean publik; file diproses oleh layanan pihak ketiga.";
-    motionWrap.append(animateBtn, motionStatus, motionPreview, motionDownload, wanFallback, wanImageFallback, wanHelp);
+    const inAppFallbackHelp = document.createElement("small");
+    inAppFallbackHelp.className = "creator-status";
+    inAppFallbackHelp.textContent = "Jika layanan AI sibuk atau gagal, DewasaAI otomatis membuat klip cadangan di perangkat ini. Foto tidak dikirim ke situs lain. Cadangan lokal memakai gerak kamera, bukan gerak tubuh AI.";
+    motionWrap.append(animateBtn, motionStatus, motionPreview, motionDownload, inAppFallbackHelp);
 
     const captionLabel = document.createElement("label");
     captionLabel.className = "studio-field";
