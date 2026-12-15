@@ -38,13 +38,65 @@ let lastImageBase64 = null;
 let attachedChatPhoto = null;
 let lastImageMimeType = "image/jpeg";
 let pendingCharacter = null;
-let savedCharacter = loadSavedCharacter();
+let savedCharacter = null;
 
-function loadSavedCharacter() {
+const CHARACTER_DB_NAME = "dewasaai-local-data";
+const CHARACTER_STORE_NAME = "characters";
+function openCharacterDb() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("IndexedDB tidak tersedia."));
+    const request = indexedDB.open(CHARACTER_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(CHARACTER_STORE_NAME)) request.result.createObjectStore(CHARACTER_STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Gagal membuka penyimpanan lokal."));
+  });
+}
+async function saveCharacterRecord(record) {
+  const db = await openCharacterDb();
   try {
-    const item = JSON.parse(localStorage.getItem("dewasaai-character") || "null");
-    return item && typeof item.base64 === "string" && item.base64 ? item : null;
-  } catch { return null; }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(CHARACTER_STORE_NAME, "readwrite");
+      tx.objectStore(CHARACTER_STORE_NAME).put(record, "primary");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Gagal menyimpan foto karakter."));
+      tx.onabort = () => reject(tx.error || new Error("Penyimpanan foto dibatalkan."));
+    });
+  } finally { db.close(); }
+  try { await saveCharacterRecord(record); } catch {}
+}
+async function readCharacterRecord() {
+  const db = await openCharacterDb();
+  try {
+    const stored = await new Promise((resolve, reject) => {
+      const tx = db.transaction(CHARACTER_STORE_NAME, "readonly");
+      const request = tx.objectStore(CHARACTER_STORE_NAME).get("primary");
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Gagal membaca foto karakter."));
+    });
+    if (stored?.base64) return stored;
+  } finally { db.close(); }
+  try {
+    const legacy = JSON.parse(localStorage.getItem("dewasaai-character") || "null");
+    if (legacy && typeof legacy.base64 === "string" && legacy.base64) {
+      await saveCharacterRecord(legacy);
+      return legacy;
+    }
+  } catch {}
+  return null;
+}
+async function deleteCharacterRecord() {
+  const db = await openCharacterDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(CHARACTER_STORE_NAME, "readwrite");
+      tx.objectStore(CHARACTER_STORE_NAME).delete("primary");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Gagal menghapus foto karakter."));
+    });
+  } finally { db.close(); }
+  try { await deleteCharacterRecord(); } catch {}
 }
 
 function renderCharacter() {
@@ -66,17 +118,25 @@ function renderCharacter() {
 
 renderCharacter();
 
-// Restore the saved character as the active edit reference after every page reload.
-if (savedCharacter?.base64) {
-  lastImageBase64 = savedCharacter.base64;
-  lastImageMimeType = savedCharacter.mimeType || "image/jpeg";
-  const restoredImage = document.createElement("img");
-  restoredImage.src = "data:" + lastImageMimeType + ";base64," + lastImageBase64;
-  restoredImage.alt = "Foto karakter tersimpan";
-  chatPhotoPreview.replaceChildren(restoredImage);
-  chatPhotoPreview.hidden = false;
-  chatPhotoStatus.textContent = "Foto karakter dipulihkan dari penyimpanan perangkat.";
-}
+(async () => {
+  try {
+    savedCharacter = await readCharacterRecord();
+    if (savedCharacter?.base64) {
+      lastImageBase64 = savedCharacter.base64;
+      lastImageMimeType = savedCharacter.mimeType || "image/jpeg";
+      const restoredImage = document.createElement("img");
+      restoredImage.src = "data:" + lastImageMimeType + ";base64," + lastImageBase64;
+      restoredImage.alt = "Foto karakter tersimpan";
+      chatPhotoPreview.replaceChildren(restoredImage);
+      chatPhotoPreview.hidden = false;
+      chatPhotoStatus.textContent = "Foto karakter dipulihkan dari penyimpanan perangkat.";
+    }
+  } catch {
+    chatPhotoStatus.textContent = "Penyimpanan foto tidak dapat dibuka. Foto yang sudah tersimpan tidak dihapus.";
+  }
+  renderCharacter();
+  updateButtons();
+})();
 
 function refreshPuterStatus() {
   puterSignedIn = Boolean(window.puter?.auth?.isSignedIn?.());
@@ -814,7 +874,7 @@ characterFile.addEventListener("change", async () => {
   }
 });
 
-saveCharacterBtn.addEventListener("click", () => {
+saveCharacterBtn.addEventListener("click", async () => {
   const source = pendingCharacter || (lastImageBase64
     ? { base64: lastImageBase64, mimeType: lastImageMimeType }
     : null);
