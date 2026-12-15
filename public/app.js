@@ -803,7 +803,7 @@ chatPhotoFile.addEventListener("change", async () => {
     // Automatically persist the uploaded reference on this device.
     const record = { ...pendingCharacter };
     try {
-      localStorage.setItem("dewasaai-character", JSON.stringify(record));
+      await saveCharacterRecord(record);
       savedCharacter = record;
       pendingCharacter = null;
     } catch {
@@ -859,7 +859,7 @@ characterFile.addEventListener("change", async () => {
     // Persist the newly selected reference immediately so a reload does not
     // discard it before the user notices the separate Save button.
     try {
-      localStorage.setItem("dewasaai-character", JSON.stringify(record));
+      await saveCharacterRecord(record);
       savedCharacter = record;
       pendingCharacter = null;
       renderCharacter();
@@ -882,7 +882,7 @@ saveCharacterBtn.addEventListener("click", async () => {
   const name = characterName.value.trim().slice(0, 40) || "Karakter Saya";
   const record = { ...source, name };
   try {
-    localStorage.setItem("dewasaai-character", JSON.stringify(record));
+    await saveCharacterRecord(record);
     savedCharacter = record;
     pendingCharacter = null;
     renderCharacter();
