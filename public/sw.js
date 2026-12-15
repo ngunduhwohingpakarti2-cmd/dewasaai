@@ -1,4 +1,4 @@
-const CACHE = "dewasaai-v37";
+const CACHE = "dewasaai-v38";
 const ASSETS = ["/", "/style.css", "/app.js", "/manifest.webmanifest"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
