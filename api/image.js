@@ -1,7 +1,6 @@
-// Server-side proxy for fal text-to-image. Keep FAL_KEY in Vercel Environment Variables.
-const recentRequests = new Map();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_REQUESTS = 8;
+// Text-to-image via Agnes AI. FAL is intentionally not called because its account balance is exhausted.
+const BASE_URL = "https://apihub.agnes-ai.com";
+const MODEL = "agnes-image-2.1-flash";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -11,7 +10,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Metode tidak diizinkan." });
   }
 
-  // Browser requests from the same site only. This is a CSRF guard, not authentication.
   const origin = req.headers.origin;
   const host = req.headers.host;
   if (origin) {
@@ -24,10 +22,10 @@ export default async function handler(req, res) {
     }
   }
 
-  const key = process.env.FAL_KEY;
+  const key = process.env.AGNES_API_KEY;
   if (!key) {
     return res.status(503).json({
-      error: "fal belum dikonfigurasi. Tambahkan FAL_KEY di Vercel Environment Variables."
+      error: "Generator gambar Agnes belum dikonfigurasi. Periksa AGNES_API_KEY di Vercel."
     });
   }
 
@@ -37,78 +35,71 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Deskripsi terlalu panjang. Maksimal 3.000 karakter." });
   }
 
-  // Best-effort per-instance throttle to reduce accidental repeated requests.
-  const forwarded = String(req.headers["x-forwarded-for"] || "");
-  const ip = forwarded.split(",")[0].trim() || "unknown";
-  const now = Date.now();
-  const recent = (recentRequests.get(ip) || []).filter(time => now - time < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS) {
-    return res.status(429).json({ error: "Batas sementara tercapai. Tunggu 10 menit sebelum membuat gambar lagi." });
-  }
-  recent.push(now);
-  recentRequests.set(ip, recent);
-
   try {
-    const falResponse = await fetch("https://fal.run/fal-ai/flux/schnell", {
+    const upstream = await fetch(BASE_URL + "/v1/images/generations", {
       method: "POST",
       headers: {
-        Authorization: `Key ${key}`,
+        Authorization: "Bearer " + key,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
+        model: MODEL,
         prompt,
-        image_size: "portrait_16_9",
-        num_inference_steps: 4,
-        num_images: 1,
-        output_format: "jpeg",
-        enable_safety_checker: true
+        size: "1024x1536",
+        n: 1,
+        extra_body: { response_format: "url" }
       }),
-      signal: AbortSignal.timeout(35000)
+      signal: AbortSignal.timeout(90000)
     });
 
-    const raw = await falResponse.text();
+    const raw = await upstream.text();
     let data = {};
     try { data = JSON.parse(raw); } catch {}
 
-    if (!falResponse.ok) {
-      const detail = Array.isArray(data.detail)
-        ? data.detail.map(item => item.msg).join("; ")
-        : data.detail || data.message || raw.slice(0, 400);
-      const status = falResponse.status === 401 || falResponse.status === 403 ? 502 : falResponse.status;
+    if (!upstream.ok) {
+      const detail = data.error?.message || data.message || data.detail || raw.slice(0, 400);
+      const status = upstream.status === 401 || upstream.status === 403 ? 502 : upstream.status;
       return res.status(status).json({
-        error: `fal menolak permintaan (HTTP ${falResponse.status}): ${detail || "Periksa API key dan saldo kredit fal."}`
+        error: "Agnes menolak permintaan gambar (HTTP " + upstream.status + "): " + String(detail || "Periksa akses model dan kuota Agnes.")
       });
     }
 
-    const imageUrl = data.images?.[0]?.url;
-    if (!imageUrl || !/^https:\/\//i.test(imageUrl)) {
-      return res.status(502).json({ error: "fal tidak mengembalikan tautan gambar yang valid." });
+    const item = data.data?.[0] || data.images?.[0] || {};
+    const imageUrl = item.url || item.image_url || item.image?.url;
+    const base64 = item.b64_json || item.base64 || item.image_base64;
+    let imageBuffer;
+    let contentType = "image/png";
+
+    if (typeof imageUrl === "string" && /^https:\/\//i.test(imageUrl)) {
+      const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(30000) });
+      if (!imageResponse.ok) {
+        return res.status(502).json({ error: "Agnes selesai membuat gambar, tetapi hasilnya gagal diunduh." });
+      }
+      contentType = imageResponse.headers.get("content-type") || "image/png";
+      if (!contentType.startsWith("image/")) {
+        return res.status(502).json({ error: "Agnes mengembalikan format yang bukan gambar." });
+      }
+      imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+    } else if (typeof base64 === "string" && base64.length) {
+      imageBuffer = Buffer.from(base64, "base64");
+    } else {
+      return res.status(502).json({ error: "Agnes tidak mengembalikan URL atau data gambar yang valid." });
     }
 
-    const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(15000) });
-    if (!imageResponse.ok) {
-      return res.status(502).json({ error: "Gambar selesai dibuat tetapi gagal diunduh dari fal." });
-    }
-
-    const contentType = imageResponse.headers.get("content-type") || "image/jpeg";
-    if (!contentType.startsWith("image/")) {
-      return res.status(502).json({ error: "fal mengembalikan format yang bukan gambar." });
-    }
-    const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-    if (!imageBuffer.length || imageBuffer.length > 12 * 1024 * 1024) {
-      return res.status(502).json({ error: "Ukuran gambar tidak valid atau melebihi 12 MB." });
+    if (!imageBuffer?.length || imageBuffer.length > 15 * 1024 * 1024) {
+      return res.status(502).json({ error: "Ukuran gambar tidak valid atau melebihi 15 MB." });
     }
 
     res.setHeader("Content-Type", contentType);
     res.setHeader("Content-Length", String(imageBuffer.length));
-    res.setHeader("X-DewasaAI-Image-Model", "fal-ai/flux/schnell");
+    res.setHeader("X-DewasaAI-Image-Model", MODEL);
     return res.status(200).send(imageBuffer);
   } catch (error) {
     const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
     return res.status(timeout ? 504 : 502).json({
       error: timeout
-        ? "Pembuatan gambar terlalu lama. Coba lagi sebentar."
-        : (error?.message || "Tidak dapat menghubungi layanan fal.")
+        ? "Pembuatan gambar Agnes terlalu lama. Coba lagi beberapa saat."
+        : (error?.message || "Tidak dapat menghubungi layanan Agnes.")
     });
   }
 }
