@@ -56,9 +56,7 @@
   ].join("\n");
   };
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    event.stopImmediatePropagation();
+  const createPackage = async () => {
     const topic = String(topicEl?.value || "").trim();
     const platforms = [...form.querySelectorAll('input[name="creatorPlatform"]:checked')].map(el => el.value);
     if (!topic) {
@@ -109,7 +107,19 @@
       copyBtn.hidden = false;
       generateBtn.disabled = false;
     }
+  };
+
+  // Prevent native form navigation even if the user presses Enter.
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    createPackage();
   }, true);
+  generateBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    createPackage();
+  });
+  window.dewasaaiCreatePackage = createPackage;
 
   copyBtn.addEventListener("click", async () => {
     if (!packageText) return;
