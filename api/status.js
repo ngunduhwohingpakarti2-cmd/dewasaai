@@ -2,7 +2,7 @@
 export default function handler(req, res) {
   const API_KEY = process.env.API_KEY || "";
   const MODEL = process.env.MODEL || "";
-  const FAL_KEY = process.env.FAL_KEY || "";
+  const IMAGE_API_KEY = process.env.AGNES_API_KEY || "";
   const AGNES_API_KEY = process.env.AGNES_API_KEY || "";
   const JSON2VIDEO_API_KEY = process.env.JSON2VIDEO_API_KEY || "";
 
@@ -12,8 +12,8 @@ export default function handler(req, res) {
     configured: Boolean(API_KEY && MODEL),
     model: MODEL || null,
     mode: API_KEY && MODEL ? "connected" : "setup-required",
-    imageConfigured: Boolean(FAL_KEY),
-    imageModel: FAL_KEY ? "fal-ai/flux/schnell" : null,
+    imageConfigured: Boolean(IMAGE_API_KEY),
+    imageModel: IMAGE_API_KEY ? "agnes-image-2.1-flash" : null,
     videoConfigured: Boolean(AGNES_API_KEY),
     videoModel: AGNES_API_KEY ? "agnes-video-2.5-flash" : null,
     textVideoFallbackConfigured: Boolean(JSON2VIDEO_API_KEY),
