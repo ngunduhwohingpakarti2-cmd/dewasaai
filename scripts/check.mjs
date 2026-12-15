@@ -184,7 +184,7 @@ check("Antarmuka dan cache menampilkan generator Agnes", () => {
   const sw = read("public/sw.js");
   assert.ok(app.includes("Menghubungi Agnes Image 2.1 Flash"));
   assert.ok(html.includes("Buat Gambar via Agnes"));
-  assert.ok(sw.includes("dewasaai-v48"));
+  assert.ok(sw.includes("dewasaai-v49"));
 });
 
 
@@ -194,7 +194,7 @@ check("Eroq generator uses server-side key and private fictional-only requests",
   assert.match(source, /model:\s*"eroq-phone-uncensored"/);
   assert.match(source, /private:\s*true/);
   assert.match(source, /A wholly fictional adult woman, age 25 or older/);
-  assert.match(source, /status === "succeeded"/);
+  assert.match(source, /data\.status!==\s*"succeeded"/);
   assert.ok(!source.includes("fal.run"));
 });
 check("Eroq generator UI is text-only and cache refreshed", () => {
