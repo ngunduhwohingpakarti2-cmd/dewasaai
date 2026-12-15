@@ -1791,12 +1791,9 @@ videoCopyBtn.addEventListener("click", async () => {
         });
       } catch (submitError) {
         const detail = String(submitError.message || "");
-        const isQueueFull = /queue[_ ]full|video queue is full|antrean.*penuh/i.test(detail);
-        if (!isQueueFull) throw submitError;
-
-        // Automatic in-app fallback: render locally on this device. Never redirect
-        // the user or upload their photo/audio to another provider.
-        status.textContent = "Agnes sedang penuh. Beralih otomatis ke cadangan lokal di DewasaAI…";
+        // Any provider failure (queue full, timeout, unavailable, or missing
+        // service configuration) falls back locally. Never redirect the user.
+        status.textContent = "Layanan AI tidak tersedia. Beralih otomatis ke cadangan lokal di DewasaAI…";
         progress.value = 12;
         const fallbackImage = selectedPhoto ? await new Promise((resolve, reject) => {
           const image = new Image();
