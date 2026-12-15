@@ -58,7 +58,7 @@ export default async function handler(req, res) {
     const requestBody = {
       model: MODEL,
       temperature: 0.6,
-      max_tokens: 1400,
+      max_tokens: 900,
       messages: [
         {
           role: "system",
