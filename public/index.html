@@ -185,6 +185,14 @@
         <a id="productionDownload" class="production-download" hidden>Unduh Video</a>
       </section>
 
+
+      <section class="video-studio" aria-label="Uji GPU Lokal">
+        <div class="studio-title"><div><b>✦ Uji AI Gambar Lokal</b><small>Periksa apakah GPU HP mampu menjalankan komputasi AI di browser. Tes ini tidak mengunggah data dan tidak memakai kredit.</small></div><span class="studio-tag">UJI PERANGKAT</span></div>
+        <button id="webgpuTestBtn" type="button">▶ Uji Kemampuan GPU HP</button>
+        <div id="webgpuTestStatus" class="creator-status" role="status" aria-live="polite">Belum diuji. Jalankan tes kecil terlebih dahulu sebelum mengunduh model AI.</div>
+        <pre id="webgpuTestDetails" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px"></pre>
+      </section>
+
       <section id="messages" class="messages">
         <div class="welcome">
           <div class="welcome-icon">✦</div>
@@ -221,5 +229,6 @@
   <script src="/creator-package.js?v=20261215-fix8" defer></script>
   <script src="/scene-splitter.js?v=20261215-fix7" defer></script>
   <script src="/app.js?v=20261215-eroq1" defer></script>
+  <script src="/webgpu-test.js?v=20261215-test1" defer></script>
 </body>
 </html>
