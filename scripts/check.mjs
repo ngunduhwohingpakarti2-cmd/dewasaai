@@ -187,5 +187,27 @@ check("Antarmuka dan cache menampilkan generator Agnes", () => {
   assert.ok(sw.includes("dewasaai-v48"));
 });
 
+
+check("Eroq generator uses server-side key and private fictional-only requests", () => {
+  const source = read("api/eroq-image.js");
+  assert.match(source, /process\.env\.EROQ_API_KEY/);
+  assert.match(source, /model:\s*"eroq-phone-uncensored"/);
+  assert.match(source, /private:\s*true/);
+  assert.match(source, /A wholly fictional adult woman, age 25 or older/);
+  assert.match(source, /status === "succeeded"/);
+  assert.ok(!source.includes("fal.run"));
+});
+check("Eroq generator UI is text-only and cache refreshed", () => {
+  const app = read("public/app.js");
+  const html = read("public/index.html");
+  const sw = read("public/sw.js");
+  const status = read("api/status.js");
+  assert.match(app, /runEroqCharacterGeneration/);
+  assert.match(app, /\/api\/eroq-image/);
+  assert.match(html, /Buat Karakter Fiksi Dewasa via Eroq/);
+  assert.match(status, /eroqImageConfigured/);
+  assert.match(sw, /dewasaai-v49/);
+});
+
 console.log(`\nHasil: ${passed.length} lulus, ${failures.length} gagal.`);
 if (failures.length) process.exitCode = 1;
