@@ -481,7 +481,7 @@ creatorForm.addEventListener("submit", async event => {
     platformLines,
     "",
     "6. HASHTAG",
-    "#" + topic.replace(/\\s+/g, "") + " #TipsIndonesia #Edukasi #KontenBermanfaat",
+    "#" + topic.replace(/\s+/g, "") + " #TipsIndonesia #Edukasi #KontenBermanfaat",
     "",
     "7. IDE VISUAL DAN SHOT",
     "- Shot 1: tampilkan pertanyaan atau masalah utama sebagai teks besar.",
@@ -1859,7 +1859,6 @@ videoCopyBtn.addEventListener("click", async () => {
         });
         const durationMs = Math.max(4000, Math.min(300000, audioBuffer?.duration * 1000 || Number(seconds.value || 5) * 1000));
         const startAt = performance.now();
-        const words = text.split(/\\s+/);
         function drawFallbackFrame(now) {
           const p = Math.min(1, (now - startAt) / durationMs);
           ctx.fillStyle = "#101827";
@@ -1889,7 +1888,7 @@ videoCopyBtn.addEventListener("click", async () => {
           ctx.textAlign = "center";
           ctx.font = "bold 34px Arial";
           let line = "", y = 1000;
-          for (const word of caption.split(/\\s+/)) {
+          for (const word of caption.split(/\s+/)) {
             const next = line ? line + " " + word : word;
             if (ctx.measureText(next).width > 580 && line) {
               ctx.fillText(line, 360, y);
