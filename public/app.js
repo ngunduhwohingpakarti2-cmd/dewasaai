@@ -1209,6 +1209,26 @@ videoCopyBtn.addEventListener("click", async () => {
     return scene;
   };
 
+  // Public, direct bridge: Stage 5 can import a scene without relying on CustomEvent delivery.
+  window.dewasaaiImportProductionScene = seed => {
+    const data = seed || {};
+    const draftId = data.draftId || null;
+    const existing = draftId && scenes.find(item => item.draftId === draftId);
+    if (existing) {
+      existing.caption = String(data.narration || data.caption || existing.caption || "");
+      existing.narration = String(data.narration || data.caption || existing.narration || "");
+      return existing;
+    }
+    const scene = makeScene({
+      draftId,
+      caption: data.narration || data.caption || "",
+      narration: data.narration || data.caption || "",
+      seconds: data.seconds || 4
+    });
+    status.textContent = "Naskah berhasil diimpor ke timeline Studio Produksi.";
+    return scene;
+  };
+
   // Register the Stage 5 handoff immediately after makeScene exists,
   // before renderer setup can fail or delay initialization.
   window.addEventListener("dewasaai:add-production-scene", event => {
