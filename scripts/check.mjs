@@ -169,3 +169,23 @@ check("Petunjuk generator video menyebut fallback Cloudinary yang benar", () => 
 
 console.log(`\nHasil: ${passed.length} lulus, ${failures.length} gagal.`);
 if (failures.length) process.exitCode = 1;
+
+check("Generator gambar menggunakan Agnes dan tidak memanggil fal", () => {
+  const source = read("api/image.js");
+  assert.match(source, /AGNES_API_KEY/);
+  assert.match(source, /agnes-image-2\\.1-flash/);
+  assert.match(source, /\\/v1\\/images\\/generations/);
+  assert.ok(!source.includes("fal.run"));
+});
+check("Status gambar melaporkan model Agnes", () => {
+  const source = read("api/status.js");
+  assert.match(source, /imageModel: IMAGE_API_KEY \\? "agnes-image-2\\.1-flash"/);
+});
+check("Antarmuka dan cache menampilkan generator Agnes", () => {
+  const app = read("public/app.js");
+  const html = read("public/index.html");
+  const sw = read("public/sw.js");
+  assert.ok(app.includes("Menghubungi Agnes Image 2.1 Flash"));
+  assert.ok(html.includes("Buat Gambar via Agnes"));
+  assert.match(sw, /dewasaai-v48/);
+});
