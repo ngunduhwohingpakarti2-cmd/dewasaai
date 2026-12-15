@@ -316,7 +316,6 @@ function runLocalCharacterPrompt() {
 }
 if (eroqImageBtn) eroqImageBtn.addEventListener("click", runLocalCharacterPrompt);
 
-if(eroqImageBtn)eroqImageBtn.addEventListener("click",runEroqCharacterGeneration);
 
 async function runImageAction(mode) {
   const prompt = String(input.value || "").trim();
