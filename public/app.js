@@ -280,7 +280,7 @@ function updateButtons() {
   if (outfitBtn) outfitBtn.disabled = generatingImage || (!lastImageBase64 && !savedCharacter?.base64);
 }
 
-async function send(text) {
+async function send(text, retryExisting = false) {
   const message = String(text || "").trim();
   if ((!message && !attachedChatPhoto) || sending) return;
 
@@ -295,9 +295,11 @@ async function send(text) {
       { type: "text", text: visibleMessage },
       { type: "image_url", image_url: { url: "data:" + photoToSend.mimeType + ";base64," + photoToSend.base64 } }
     ] : visibleMessage;
-    history.push({ role: "user", content: userContent });
-    void saveChatHistory();
-    bubble("user", visibleMessage + (photoToSend ? "  📷 Foto terlampir" : ""));
+    if (!retryExisting) {
+      history.push({ role: "user", content: userContent });
+      void saveChatHistory();
+      bubble("user", visibleMessage + (photoToSend ? "  📷 Foto terlampir" : ""));
+    }
 
     input.value = "";
     input.style.height = "auto";
@@ -328,8 +330,20 @@ async function send(text) {
     const message = error.name === "TimeoutError" || error.name === "AbortError"
       ? "Permintaan terlalu lama. Coba kirim lagi."
       : "Gagal mengirim: " + (error.message || "Periksa koneksi internet.");
-    if (waiting) waiting.textContent = message;
-    else bubble("assistant", message);
+    if (waiting) {
+      waiting.textContent = message;
+      if (message.startsWith("Gagal mengirim:") || message.includes("Permintaan terlalu lama")) {
+        const retryButton = document.createElement("button");
+        retryButton.type = "button";
+        retryButton.className = "secondary";
+        retryButton.textContent = "↻ Coba kirim lagi";
+        retryButton.addEventListener("click", () => {
+          retryButton.disabled = true;
+          send(visibleMessage, true);
+        }, { once: true });
+        waiting.append(document.createElement("br"), retryButton);
+      }
+    } else bubble("assistant", message);
 
   } finally {
     sending = false;
