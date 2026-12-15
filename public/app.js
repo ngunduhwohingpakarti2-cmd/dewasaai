@@ -1046,18 +1046,19 @@ videoCopyBtn.addEventListener("click", async () => {
         });
         const created = await create.json().catch(() => ({}));
         if (!create.ok) throw new Error(created.error || "Pembuatan video ditolak.");
-        const videoId = created.video_id || created.id;
-        if (!videoId) throw new Error("Penyedia tidak mengembalikan video_id.");
-        motionStatus.textContent = "Video sedang dibuat oleh Agnes AI…";
+        const videoId = created.video_id || created.id || created.job_id;
+        const provider = created.provider || "agnes";
+        if (!videoId) throw new Error("Penyedia tidak mengembalikan ID video.");
+        motionStatus.textContent = provider === "cloudinary" ? "Agnes sibuk. Cadangan Cloudinary sedang membuat video…" : "Video sedang dibuat oleh Agnes AI…";
         let result = null;
-        for (let attempt = 0; attempt < 48; attempt++) {
+        for (let attempt = 0; attempt < 60; attempt++) {
           await new Promise(resolve => setTimeout(resolve, 5000));
-          const check = await fetch("/api/video?video_id=" + encodeURIComponent(videoId), { signal: AbortSignal.timeout(30000) });
+          const check = await fetch("/api/video?video_id=" + encodeURIComponent(videoId) + "&provider=" + encodeURIComponent(provider), { signal: AbortSignal.timeout(30000) });
           result = await check.json().catch(() => ({}));
           if (!check.ok) throw new Error(result.error || "Gagal memeriksa proses video.");
           if (result.status === "completed" || result.url) break;
-          if (result.status === "failed") throw new Error(result.error || "Penyedia gagal membuat video.");
-          motionStatus.textContent = "Membuat gerakan… " + (result.progress != null ? result.progress + "%" : "menunggu hasil");
+          if (result.status === "failed") throw new Error(result.error || result.message || "Penyedia gagal membuat video.");
+          motionStatus.textContent = (provider === "cloudinary" ? "Cloudinary membuat gerakan…" : "Agnes membuat gerakan…") + (result.progress != null ? " " + result.progress + "%" : " menunggu hasil");
         }
         const videoUrl = result?.url || result?.video_url || result?.data?.url;
         if (!videoUrl) throw new Error("Video belum selesai setelah menunggu 4 menit. Coba periksa lagi nanti.");
@@ -1078,7 +1079,7 @@ videoCopyBtn.addEventListener("click", async () => {
         motionDownload.rel = "noopener";
         motionDownload.hidden = false;
         item.motionVideoUrl = videoUrl;
-        motionStatus.textContent = "Klip gerak AI selesai. Pratinjau dan unduh klip di bawah ini.";
+        motionStatus.textContent = (provider === "cloudinary" ? "Klip gerak AI Cloudinary selesai. " : "Klip gerak AI Agnes selesai. ") + "Pratinjau dan unduh klip di bawah ini.";
       } catch (error) {
         const message = String(error.message || "Periksa koneksi dan layanan Agnes.");
         // Never present a camera-only Ken Burns effect as an AI body-animation result.
