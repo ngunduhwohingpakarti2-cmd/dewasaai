@@ -136,5 +136,36 @@ check("Kegagalan audio menghentikan render dan ditampilkan ke pengguna", () => {
   assert.match(source, /catch \(error\) \{[\s\S]{0,180}status\.textContent = "Render gagal:/);
 });
 
+
+check("Animasi foto tidak diganti video zoom lokal saat AI gagal", () => {
+  const source = read("public/app.js");
+  assert.ok(source.includes("Tidak dibuat video zoom pengganti."));
+  const photoFailure = source.indexOf('if (selectedPhoto) {', source.indexOf('catch (submitError)'));
+  const noZoom = source.indexOf("Tidak dibuat video zoom pengganti.", photoFailure);
+  const localFallback = source.indexOf('status.textContent = "Layanan AI tidak tersedia. Membuat cadangan video teks lokal', photoFailure);
+  assert.ok(photoFailure >= 0 && noZoom > photoFailure && localFallback > noZoom,
+    "Kegagalan animasi foto harus dihentikan sebelum cadangan teks lokal.");
+});
+
+check("Polling video tahap 6 mengenali Cloudinary dan fallback setelah Agnes gagal", () => {
+  const source = read("public/app.js");
+  assert.match(source, /provider === "cloudinary"[\s\S]{0,180}provider=cloudinary/);
+  assert.match(source, /force_provider:\s*"cloudinary"/);
+  assert.match(source, /fallbackUsed = provider === "cloudinary"/);
+});
+
+check("Audio gagal dibaca menghentikan cadangan video teks", () => {
+  const source = read("public/app.js");
+  assert.ok(source.includes("Audio narasi gagal dibaca. Render cadangan dibatalkan agar video tidak bisu:"));
+  assert.match(source, /catch \(audioError\) \{[\s\S]{0,250}throw new Error\("Audio narasi gagal dibaca/);
+});
+
+check("Petunjuk generator video menyebut fallback Cloudinary yang benar", () => {
+  const source = read("public/index.html");
+  assert.ok(source.includes("Cloudinary"));
+  assert.ok(!source.includes("JSON2Video membuat cadangan berupa kartu teks animasi"));
+  assert.ok(source.includes("Tidak membuat video zoom pengganti."));
+});
+
 console.log(`\nHasil: ${passed.length} lulus, ${failures.length} gagal.`);
 if (failures.length) process.exitCode = 1;
