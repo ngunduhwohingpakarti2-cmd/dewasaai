@@ -45,9 +45,10 @@ const CHARACTER_STORE_NAME = "characters";
 function openCharacterDb() {
   return new Promise((resolve, reject) => {
     if (!("indexedDB" in window)) return reject(new Error("IndexedDB tidak tersedia."));
-    const request = indexedDB.open(CHARACTER_DB_NAME, 1);
+    const request = indexedDB.open(CHARACTER_DB_NAME, 2);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(CHARACTER_STORE_NAME)) request.result.createObjectStore(CHARACTER_STORE_NAME);
+      if (!request.result.objectStoreNames.contains("chat")) request.result.createObjectStore("chat");
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("Gagal membuka penyimpanan lokal."));
@@ -85,6 +86,34 @@ async function readCharacterRecord() {
     }
   } catch {}
   return null;
+}
+async function saveChatHistory() {
+  try {
+    const db = await openCharacterDb();
+    try {
+      const snapshot = history.slice(-30);
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("chat", "readwrite");
+        tx.objectStore("chat").put(snapshot, "primary");
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Gagal menyimpan riwayat chat."));
+        tx.onabort = () => reject(tx.error || new Error("Penyimpanan riwayat dibatalkan."));
+      });
+    } finally { db.close(); }
+  } catch (error) {
+    console.warn("Riwayat chat belum dapat disimpan di perangkat.", error);
+  }
+}
+async function readChatHistory() {
+  const db = await openCharacterDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("chat", "readonly");
+      const request = tx.objectStore("chat").get("primary");
+      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+      request.onerror = () => reject(request.error || new Error("Gagal membaca riwayat chat."));
+    });
+  } finally { db.close(); }
 }
 async function deleteCharacterRecord() {
   const db = await openCharacterDb();
@@ -133,6 +162,20 @@ renderCharacter();
     }
   } catch {
     chatPhotoStatus.textContent = "Penyimpanan foto tidak dapat dibuka. Foto yang sudah tersimpan tidak dihapus.";
+  }
+  try {
+    history = await readChatHistory();
+    if (history.length) {
+      messages.replaceChildren();
+      for (const item of history) {
+        const content = Array.isArray(item.content)
+          ? (item.content.find(part => part?.type === "text")?.text || "Foto terlampir pada pesan sebelumnya.")
+          : String(item.content || "");
+        bubble(item.role === "assistant" ? "assistant" : "user", content);
+      }
+    }
+  } catch (error) {
+    console.warn("Riwayat chat tidak dapat dipulihkan.", error);
   }
   renderCharacter();
   updateButtons();
@@ -253,6 +296,7 @@ async function send(text) {
       { type: "image_url", image_url: { url: "data:" + photoToSend.mimeType + ";base64," + photoToSend.base64 } }
     ] : visibleMessage;
     history.push({ role: "user", content: userContent });
+    void saveChatHistory();
     bubble("user", visibleMessage + (photoToSend ? "  📷 Foto terlampir" : ""));
 
     input.value = "";
@@ -274,6 +318,7 @@ async function send(text) {
 
     waiting.textContent = data.reply;
     history.push({ role: "assistant", content: data.reply });
+    void saveChatHistory();
     if (photoToSend) {
       attachedChatPhoto = null;
       chatPhotoStatus.textContent = "Foto berhasil dikirim. Referensi karakter tetap tersimpan di perangkat.";
@@ -905,6 +950,7 @@ document.querySelectorAll("[data-prompt]").forEach((button) => {
 
 document.querySelector("#newChat").addEventListener("click", () => {
   history = [];
+  void saveChatHistory();
   lastImageBase64 = null;
   updateButtons();
   messages.innerHTML = `
