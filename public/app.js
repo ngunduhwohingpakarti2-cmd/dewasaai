@@ -1808,37 +1808,122 @@ videoCopyBtn.addEventListener("click", async () => {
         const isQueueFull = /queue[_ ]full|video queue is full|antrean.*penuh/i.test(detail);
         if (!isQueueFull) throw submitError;
 
-        // Do not spend minutes retrying a full queue or silently call a paid API.
-        // Offer direct public alternatives instead; uploads remain a deliberate user action.
-        progress.hidden = true;
-        status.replaceChildren();
-        const note = document.createElement("p");
-        note.textContent = selectedPhoto
-          ? "Antrean Agnes penuh. Agar tidak menunggu dan tidak mengirim foto tanpa izin, pilih layanan alternatif berikut dan unggah foto serta audio secara manual:"
-          : "Antrean Agnes penuh. Agar tidak menunggu dan tidak mengaktifkan layanan berbayar, coba generator video teks alternatif berikut:";
-        status.append(note);
-        const links = selectedPhoto
-          ? [
-              ["OmniAvatar — gerakan wajah dan tubuh dari foto + audio", "https://wan2.video/OmniAvatar"],
-              ["SadTalker — gerakan wajah/kepala dari foto + audio", "https://huggingface.co/spaces/henrybit/SadTalker-Demo"]
-            ]
-          : [
-              ["Wan 2.2 — demo video dari teks", "https://wan2.video/wan2-2-free"],
-              ["Wan 2.2 S2V — demo avatar dari foto + audio", "https://wan2.video/wan2.2-s2v"]
-            ];
-        for (const [label, href] of links) {
-          const link = document.createElement("a");
-          link.href = href;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = label;
-          link.style.display = "block";
-          link.style.margin = "8px 0";
-          status.append(link);
+        // Automatic in-app fallback: render locally on this device. Never redirect
+        // the user or upload their photo/audio to another provider.
+        status.textContent = "Agnes sedang penuh. Beralih otomatis ke cadangan lokal di DewasaAI…";
+        progress.value = 12;
+        const fallbackImage = selectedPhoto ? await new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = () => reject(new Error("Foto tidak dapat dibuka untuk cadangan lokal."));
+          image.src = URL.createObjectURL(selectedPhoto);
+        }) : null;
+        if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+          throw new Error("Browser belum mendukung cadangan video lokal. Gunakan Chrome terbaru.");
         }
-        const caution = document.createElement("small");
-        caution.textContent = "Catatan: layanan publik dapat memiliki antrean/kuota. Foto dan audio akan dikirim ke penyedia tersebut hanya jika kamu sendiri mengunggahnya di sana. OmniAvatar lebih sesuai untuk gerakan tubuh; SadTalker terutama menggerakkan wajah dan kepala.";
-        status.append(caution);
+        const canvas = document.createElement("canvas");
+        canvas.width = 720;
+        canvas.height = 1280;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas lokal tidak tersedia.");
+        const stream = canvas.captureStream(24);
+        let audioContext = null;
+        let audioSource = null;
+        const audioInput = document.querySelector("#productionAudio");
+        let audioBuffer = null;
+        if (audioInput?.files?.[0]) {
+          try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            audioBuffer = await audioContext.decodeAudioData(await audioInput.files[0].arrayBuffer());
+            const destination = audioContext.createMediaStreamDestination();
+            audioSource = audioContext.createBufferSource();
+            audioSource.buffer = audioBuffer;
+            audioSource.connect(destination);
+            destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+          } catch (audioError) {
+            if (audioContext) await audioContext.close().catch(() => {});
+            audioContext = null;
+            audioBuffer = null;
+            audioSource = null;
+          }
+        }
+        const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+          .find(type => MediaRecorder.isTypeSupported(type));
+        if (!mimeType) throw new Error("Format video lokal tidak didukung browser ini.");
+        const recorder = new MediaRecorder(stream, { mimeType });
+        const chunks = [];
+        recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+        const finished = new Promise((resolve, reject) => {
+          recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+          recorder.onerror = () => reject(new Error("Perekaman cadangan lokal gagal."));
+        });
+        const durationMs = Math.max(4000, Math.min(300000, audioBuffer?.duration * 1000 || Number(seconds.value || 5) * 1000));
+        const startAt = performance.now();
+        const words = text.split(/\\s+/);
+        function drawFallbackFrame(now) {
+          const p = Math.min(1, (now - startAt) / durationMs);
+          ctx.fillStyle = "#101827";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          if (fallbackImage) {
+            const iw = fallbackImage.naturalWidth, ih = fallbackImage.naturalHeight;
+            const base = Math.max(canvas.width / iw, canvas.height / ih);
+            const zoom = 1 + 0.12 * p;
+            const w = iw * base * zoom, h = ih * base * zoom;
+            const drift = Math.sin(p * Math.PI * 2) * 20;
+            ctx.drawImage(fallbackImage, (canvas.width - w) / 2 + drift, (canvas.height - h) / 2, w, h);
+          } else {
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, "#172554");
+            gradient.addColorStop(1, "#312e81");
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "rgba(255,255,255,.12)";
+            ctx.beginPath();
+            ctx.arc(360 + Math.sin(p * Math.PI * 2) * 90, 420, 210 + 25 * Math.sin(p * Math.PI), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const caption = text.slice(0, 260);
+          ctx.fillStyle = "rgba(0,0,0,.68)";
+          ctx.fillRect(36, 930, 648, 280);
+          ctx.fillStyle = "#fff";
+          ctx.textAlign = "center";
+          ctx.font = "bold 34px Arial";
+          let line = "", y = 1000;
+          for (const word of caption.split(/\\s+/)) {
+            const next = line ? line + " " + word : word;
+            if (ctx.measureText(next).width > 580 && line) {
+              ctx.fillText(line, 360, y);
+              y += 48;
+              line = word;
+              if (y > 1140) break;
+            } else line = next;
+          }
+          if (line && y <= 1140) ctx.fillText(line, 360, y);
+          progress.value = Math.min(98, 12 + Math.round(p * 84));
+          if (p < 1) requestAnimationFrame(drawFallbackFrame);
+          else setTimeout(() => recorder.stop(), 180);
+        }
+        recorder.start(250);
+        if (audioSource && audioContext) {
+          await audioContext.resume();
+          audioSource.start(0);
+        }
+        requestAnimationFrame(drawFallbackFrame);
+        const blob = await finished;
+        stream.getTracks().forEach(track => track.stop());
+        if (audioContext) await audioContext.close().catch(() => {});
+        if (!blob.size) throw new Error("Cadangan lokal menghasilkan file kosong.");
+        const localUrl = URL.createObjectURL(blob);
+        preview.src = localUrl;
+        preview.hidden = false;
+        download.href = localUrl;
+        download.download = "dewasaai-cadangan-lokal.webm";
+        download.hidden = false;
+        download.textContent = "⬇ Unduh Video Cadangan";
+        progress.value = 100;
+        status.textContent = "Video cadangan berhasil dibuat di perangkat dan tetap di DewasaAI. " +
+          (fallbackImage ? "Foto diberi gerak kamera dan deskripsi menjadi subtitle." : "Deskripsi dibuat menjadi video teks bergerak.") +
+          (audioBuffer ? " Audio narasi dari Studio ikut disertakan." : " Belum ada audio narasi yang disertakan.");
         return;
       }
       const videoId = created.project || created.video_id || created.id || created.data?.video_id || created.data?.id;
