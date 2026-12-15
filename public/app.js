@@ -1081,90 +1081,16 @@ videoCopyBtn.addEventListener("click", async () => {
         motionStatus.textContent = "Klip gerak AI selesai. Pratinjau dan unduh klip di bawah ini.";
       } catch (error) {
         const message = String(error.message || "Periksa koneksi dan layanan Agnes.");
-        {
-          motionStatus.textContent = "Layanan AI tidak tersedia atau antreannya penuh. Membuat klip cadangan langsung di DewasaAI…";
-          try {
-            if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-              throw new Error("Browser ini belum mendukung perekaman video lokal. Coba Chrome terbaru.");
-            }
-            const sourceImage = item.image || await new Promise((resolve, reject) => {
-              const image = new Image();
-              image.onload = () => resolve(image);
-              image.onerror = () => reject(new Error("Foto gagal dibuka untuk cadangan lokal."));
-              image.src = URL.createObjectURL(item.file);
-            });
-            const canvas = document.createElement("canvas");
-            canvas.width = 720;
-            canvas.height = 1280;
-            const ctx = canvas.getContext("2d");
-            if (!ctx) throw new Error("Canvas video tidak tersedia di browser.");
-            const durationMs = Math.max(4000, Math.min(12000, automaticClipSeconds(item.narration || item.caption) * 1000));
-            const stream = canvas.captureStream(24);
-            const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
-              .find(type => MediaRecorder.isTypeSupported(type));
-            if (!mimeType) throw new Error("Format video lokal tidak didukung browser.");
-            const recorder = new MediaRecorder(stream, { mimeType });
-            const chunks = [];
-            recorder.ondataavailable = event => { if (event.data && event.data.size) chunks.push(event.data); };
-            const finished = new Promise((resolve, reject) => {
-              recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
-              recorder.onerror = () => reject(new Error("Perekaman klip lokal gagal."));
-            });
-            const imageWidth = sourceImage.naturalWidth || sourceImage.width;
-            const imageHeight = sourceImage.naturalHeight || sourceImage.height;
-            const scaleBase = Math.max(canvas.width / imageWidth, canvas.height / imageHeight);
-            const startAt = performance.now();
-            const drawFrame = now => {
-              const progress = Math.min(1, (now - startAt) / durationMs);
-              const zoom = 1 + 0.10 * progress;
-              const width = imageWidth * scaleBase * zoom;
-              const height = imageHeight * scaleBase * zoom;
-              const drift = Math.sin(progress * Math.PI) * 18;
-              ctx.fillStyle = "#101827";
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
-              ctx.drawImage(sourceImage, (canvas.width - width) / 2 + drift, (canvas.height - height) / 2, width, height);
-              const subtitle = String(item.caption || item.narration || "").trim().slice(0, 150);
-              if (subtitle) {
-                ctx.fillStyle = "rgba(0,0,0,0.62)";
-                ctx.fillRect(34, 1030, 652, 190);
-                ctx.fillStyle = "#ffffff";
-                ctx.font = "bold 32px sans-serif";
-                ctx.textAlign = "center";
-                const words = subtitle.split(/\s+/);
-                let line = "", y = 1090;
-                for (const word of words) {
-                  const test = line ? line + " " + word : word;
-                  if (ctx.measureText(test).width > 590 && line) {
-                    ctx.fillText(line, 360, y);
-                    y += 42;
-                    line = word;
-                    if (y > 1180) break;
-                  } else line = test;
-                }
-                if (line && y <= 1180) ctx.fillText(line, 360, y);
-              }
-              if (progress < 1) requestAnimationFrame(drawFrame);
-              else setTimeout(() => recorder.stop(), 150);
-            };
-            recorder.start(250);
-            requestAnimationFrame(drawFrame);
-            const blob = await finished;
-            stream.getTracks().forEach(track => track.stop());
-            const localUrl = URL.createObjectURL(blob);
-            motionPreview.src = localUrl;
-            motionPreview.hidden = false;
-            item.motionElement = motionPreview;
-            item.motionVideoUrl = localUrl;
-            motionDownload.href = localUrl;
-            motionDownload.download = "dewasaai-klip-foto-gerak-" + id + ".webm";
-            motionDownload.target = "_self";
-            motionDownload.rel = "noopener";
-            motionDownload.hidden = false;
-            motionStatus.textContent = "Klip cadangan berhasil dibuat di perangkat. Ini efek gerak kamera (zoom/pan) dengan subtitle, bukan gerakan tubuh AI.";
-          } catch (fallbackError) {
-            motionStatus.textContent = "Antrean AI penuh dan cadangan lokal gagal: " + (fallbackError.message || "Tidak dapat membuat klip.");
-          }
-        }
+        // Never present a camera-only Ken Burns effect as an AI body-animation result.
+        // Keep the source photo and timeline intact so the user can retry when the provider is available.
+        motionStatus.textContent = "Animasi tubuh AI gagal: " + message + ". Tidak dibuat video zoom pengganti. Coba lagi saat layanan AI tersedia.";
+        item.motionElement = null;
+        item.motionVideoUrl = null;
+        motionPreview.pause();
+        motionPreview.removeAttribute("src");
+        motionPreview.load();
+        motionPreview.hidden = true;
+        motionDownload.hidden = true;
       } finally { animateBtn.disabled = false; }
     });
 
