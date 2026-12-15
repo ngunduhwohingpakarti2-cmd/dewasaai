@@ -45,10 +45,10 @@ function loadSavedCharacter() {
 }
 
 function renderCharacter() {
-  const character = savedCharacter || pendingCharacter;
-  characterStatus.textContent = savedCharacter
-    ? "Tersimpan: " + (savedCharacter.name || "Karakter Saya")
-    : pendingCharacter ? "Foto siap disimpan." : "Belum ada karakter tersimpan.";
+  const character = pendingCharacter || savedCharacter;
+  characterStatus.textContent = pendingCharacter
+    ? "Foto baru siap disimpan."
+    : savedCharacter ? "Tersimpan: " + (savedCharacter.name || "Karakter Saya") : "Belum ada karakter tersimpan.";
   characterPreview.replaceChildren();
   if (character?.base64) {
     const img = document.createElement("img");
@@ -653,8 +653,20 @@ characterFile.addEventListener("change", async () => {
   }
   try {
     const ref = await blobToReference(file);
-    pendingCharacter = { ...ref, name: characterName.value.trim() || "Karakter Saya" };
-    renderCharacter();
+    const record = { ...ref, name: characterName.value.trim().slice(0, 40) || "Karakter Saya" };
+    // Persist the newly selected reference immediately so a reload does not
+    // discard it before the user notices the separate Save button.
+    try {
+      localStorage.setItem("dewasaai-character", JSON.stringify(record));
+      savedCharacter = record;
+      pendingCharacter = null;
+      renderCharacter();
+      characterStatus.textContent = "Foto karakter otomatis tersimpan di perangkat ini.";
+    } catch {
+      pendingCharacter = record;
+      renderCharacter();
+      characterStatus.textContent = "Foto siap digunakan, tetapi belum tersimpan. Penyimpanan perangkat mungkin penuh; tekan Simpan Karakter atau gunakan foto lebih kecil.";
+    }
   } catch {
     characterStatus.textContent = "Foto tidak dapat dibaca.";
   }
