@@ -1164,6 +1164,7 @@ videoCopyBtn.addEventListener("click", async () => {
           } catch (fallbackError) {
             motionStatus.textContent = "Antrean AI penuh dan cadangan lokal gagal: " + (fallbackError.message || "Tidak dapat membuat klip.");
           }
+        }
       } finally { animateBtn.disabled = false; }
     });
 
