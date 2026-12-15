@@ -170,6 +170,7 @@ export default async function handler(req, res) {
       try { return res.status(200).json(await getCloudinaryVideo(videoId)); }
       catch (error) { return res.status(502).json({ error: error.message || "Gagal memeriksa Cloudinary." }); }
     }
+    if (!apiKey) return res.status(503).json({ error: "Kunci Agnes belum dikonfigurasi. Periksa AGNES_API_KEY atau gunakan penyedia Cloudinary." });
     try {
       const url = BASE_URL + "/agnesapi?video_id=" + encodeURIComponent(videoId) + "&model_name=" + encodeURIComponent(MODEL);
       const upstream = await fetch(url, {
