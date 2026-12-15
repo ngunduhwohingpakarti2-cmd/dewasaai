@@ -97,5 +97,44 @@ check("Service worker menggunakan versi cache yang memiliki identitas", () => {
   assert.match(source, /const CACHE = "dewasaai-v\d+"/);
 });
 
+
+check("Foto dari chat dan menu karakter sama-sama tersimpan", () => {
+  const source = read("public/app.js");
+  assert.match(source, /chatPhotoFile\.addEventListener\(["']change["']/);
+  assert.match(source, /characterFile\.addEventListener\(["']change["']/);
+  assert.ok((source.match(/localStorage\.setItem\(["']dewasaai-character["']/g) || []).length >= 3,
+    "Kedua jalur unggah dan tombol simpan harus menulis referensi karakter.");
+  assert.match(source, /localStorage\.getItem\(["']dewasaai-character["']/);
+});
+
+check("Naskah AI dan draf lokal sama-sama dikirim ke pemecah adegan", () => {
+  const source = read("public/app.js");
+  assert.match(source, /latestVideoPackage\s*=\s*data\.reply[\s\S]{0,350}sendVideoPackageToSceneStudio\(latestVideoPackage\)/);
+  assert.match(source, /latestVideoPackage\s*=\s*localDraft[\s\S]{0,350}sendVideoPackageToSceneStudio\(latestVideoPackage\)/);
+  assert.match(source, /sceneScript\.dispatchEvent\(new Event\(["']input["']/);
+  assert.match(source, /splitScriptBtn\.click\(\)/);
+});
+
+check("Audio narasi otomatis dibuat sebelum render bila adegan memiliki narasi", () => {
+  const source = read("public/app.js");
+  assert.match(source, /if \(hasNarration && \(!audioInput\.files \|\| !audioInput\.files\[0\]\)\)[\s\S]{0,250}await createProductionAudio\(\)/);
+  assert.match(source, /dewasaai:generate-production-audio/);
+  assert.match(source, /audioInput\.files\s*=\s*transfer\.files/);
+});
+
+check("Subtitle setiap adegan digambar selama render", () => {
+  const source = read("public/app.js");
+  assert.match(source, /function drawCaption\(/);
+  assert.match(source, /drawCaption\(ctx, scene\.caption \|\| scene\.narration/);
+  assert.match(source, /sceneWeights[\s\S]{0,500}scene\.renderSeconds/);
+});
+
+check("Kegagalan audio menghentikan render dan ditampilkan ke pengguna", () => {
+  const source = read("public/app.js");
+  assert.ok(source.includes("Render dihentikan agar video tidak bisu."));
+  assert.ok(source.includes("Audio narasi gagal dibaca. Render dibatalkan agar video tidak menjadi bisu:"));
+  assert.match(source, /catch \(error\) \{[\s\S]{0,180}status\.textContent = "Render gagal:/);
+});
+
 console.log(`\nHasil: ${passed.length} lulus, ${failures.length} gagal.`);
 if (failures.length) process.exitCode = 1;
