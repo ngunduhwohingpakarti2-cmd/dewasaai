@@ -821,7 +821,7 @@ chatPhotoFile.addEventListener("change", async () => {
       attachedChatPhoto = null;
       pendingCharacter = null;
       savedCharacter = null;
-      try { localStorage.removeItem("dewasaai-character"); } catch {}
+      try { await deleteCharacterRecord(); } catch {}
       chatPhotoFile.value = "";
       chatPhotoPreview.replaceChildren();
       chatPhotoPreview.hidden = true;
