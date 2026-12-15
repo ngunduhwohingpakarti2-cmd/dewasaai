@@ -107,19 +107,30 @@ export default async function handler(req, res) {
       });
       const data = await readJson(upstream);
       if (!upstream.ok) {
-        const message = data.message || data.error || "Penyedia menolak permintaan video.";
-        const queueFull = upstream.status === 429 || upstream.status === 503 || /queue.?full|queue is full|antrean.*penuh|busy|overload|unavailable/i.test(String(message) + " " + String(data.code || ""));
-        if (mode === "keyframe" && queueFull && cloudinaryReady()) {
+        const message = data.message || data.error?.message || data.error || "Penyedia menolak permintaan video.";
+        // Image-to-video rejection is not limited to queue errors. Invalid
+        // requests, temporary provider blocks, and model-side rejections should
+        // all attempt the configured second provider before returning failure.
+        if (mode === "keyframe" && cloudinaryReady()) {
           try {
             const fallback = await createCloudinaryVideo(firstFrame, prompt, Number(seconds), aspectRatio);
-            return res.status(200).json({ ...fallback, fallback_from: "agnes", message: "Agnes sedang sibuk. Permintaan dialihkan ke Cloudinary." });
+            return res.status(200).json({ ...fallback, fallback_from: "agnes_rejected", message: "Agnes menolak permintaan (HTTP " + upstream.status + "). Dialihkan ke Cloudinary." });
           } catch (fallbackError) {
-            return res.status(502).json({ error: message + " Cadangan Cloudinary juga gagal: " + (fallbackError.message || "kesalahan tidak diketahui"), code: data.code || null });
+            return res.status(502).json({ error: "Agnes menolak permintaan (HTTP " + upstream.status + "): " + String(message) + ". Cadangan Cloudinary juga gagal: " + (fallbackError.message || "kesalahan tidak diketahui"), code: data.code || data.error_code || null });
           }
         }
-        return res.status(upstream.status).json({ error: message, code: data.code || data.error_code || null, fallback: mode === "keyframe" && !cloudinaryReady() ? "cloudinary_not_configured" : null });
+        return res.status(upstream.status).json({ error: String(message), code: data.code || data.error_code || null, fallback: mode === "keyframe" ? "cloudinary_not_configured" : null });
       }
-      return res.status(200).json({ ...data, provider: "agnes" });
+      const agnesVideoId = data.video_id || data.id || data.data?.video_id || data.data?.id;
+      if (mode === "keyframe" && !agnesVideoId && cloudinaryReady()) {
+        try {
+          const fallback = await createCloudinaryVideo(firstFrame, prompt, Number(seconds), aspectRatio);
+          return res.status(200).json({ ...fallback, fallback_from: "agnes_missing_video_id", message: "Agnes tidak mengembalikan ID video. Dialihkan ke Cloudinary." });
+        } catch (fallbackError) {
+          return res.status(502).json({ error: "Agnes tidak mengembalikan ID video. Cadangan Cloudinary juga gagal: " + (fallbackError.message || "kesalahan tidak diketahui") });
+        }
+      }
+      return res.status(200).json({ ...data, ...(agnesVideoId ? { video_id: agnesVideoId } : {}), provider: "agnes" });
     } catch (error) {
       if (mode === "keyframe" && cloudinaryReady()) {
         try {
