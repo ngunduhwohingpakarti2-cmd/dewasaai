@@ -14,6 +14,7 @@ const eroqImageBtn = document.querySelector("#eroqImageBtn");
 const editBtn = document.querySelector("#editBtn");
 const quickEditBtn = document.querySelector("#quickEditBtn");
 const poseBtn = document.querySelector("#poseBtn");
+const outfitBtn = document.querySelector("#outfitBtn");
 const chatPhotoBtn = document.querySelector("#chatPhotoBtn");
 const chatPhotoFile = document.querySelector("#chatPhotoFile");
 const chatPhotoStatus = document.querySelector("#chatPhotoStatus");
@@ -173,6 +174,7 @@ function updateButtons() {
   editBtn.disabled = generatingImage || !lastImageBase64;
   if (quickEditBtn) quickEditBtn.disabled = generatingImage || !lastImageBase64;
   poseBtn.disabled = generatingImage || (!lastImageBase64 && !savedCharacter?.base64);
+  if (outfitBtn) outfitBtn.disabled = generatingImage || (!lastImageBase64 && !savedCharacter?.base64);
 }
 
 async function send(text) {
@@ -378,6 +380,23 @@ async function runLocalQuickEdit() {
     updateButtons();
     messages.scrollTop = messages.scrollHeight;
   }
+}
+
+
+function runTargetedEdit(kind) {
+  const detail = String(input.value || "").trim();
+  if (!detail) {
+    bubble("assistant", kind === "outfit"
+      ? "Tulis pakaian yang diinginkan, misalnya: ganti menjadi jaket denim biru dan celana hitam."
+      : "Tulis pose yang diinginkan, misalnya: berdiri tegak, satu tangan melambai, tubuh terlihat penuh.");
+    input.focus();
+    return;
+  }
+  const instruction = kind === "outfit"
+    ? "IMAGE EDIT TASK: Change ONLY the clothing/outfit to match this request: " + detail + ". Preserve the same adult subject's recognizable face, identity, hair, skin tone, body proportions, and the original camera framing. Keep anatomy natural. Do not change pose or background unless essential to fit the clothing."
+    : "IMAGE EDIT TASK: Change the subject's BODY POSE to match this request: " + detail + ". Preserve the same adult subject's recognizable face, identity, hair, skin tone, clothing style, and scene. Reposition the body and limbs naturally; do not merely zoom, crop, rotate, or add camera effects. Keep realistic anatomy and exactly one coherent body.";
+  input.value = instruction;
+  runImageAction("edit");
 }
 
 async function runImageAction(mode) {
@@ -660,6 +679,7 @@ form.addEventListener("submit", (event) => {
 imageBtn.addEventListener("click", () => runImageAction("generate"));
 
 editBtn.addEventListener("click", () => runImageAction("edit"));
+if (outfitBtn) outfitBtn.addEventListener("click", () => runTargetedEdit("outfit"));
 if (quickEditBtn) quickEditBtn.addEventListener("click", runLocalQuickEdit);
 
 chatPhotoFile.addEventListener("change", async () => {
@@ -726,31 +746,7 @@ chatPhotoFile.addEventListener("change", async () => {
 
 // Open a browser-based pose editor without using Puter or Cloudflare credits.
 // The image stays on the user's device; the user uploads it to the editor manually.
-poseBtn.addEventListener("click", () => {
-  const source = lastImageBase64
-    ? { base64: lastImageBase64, mimeType: lastImageMimeType }
-    : savedCharacter;
-  if (!source?.base64) {
-    bubble("assistant", "Simpan atau buat foto karakter terlebih dahulu.");
-    return;
-  }
-  const editorWindow = window.open("https://www.fotor.com/ai-image-generator/change-image-pose/", "_blank", "noopener");
-  const byteCharacters = atob(source.base64);
-  const byteNumbers = new Array(byteCharacters.length);
-  for (let i = 0; i < byteCharacters.length; i++) byteNumbers[i] = byteCharacters.charCodeAt(i);
-  const blob = new Blob([new Uint8Array(byteNumbers)], { type: source.mimeType || "image/jpeg" });
-  const downloadUrl = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = downloadUrl;
-  link.download = "dewasaai-karakter-untuk-ubah-pose.jpg";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
-  bubble("assistant", editorWindow
-    ? "Foto karakter sudah diunduh dan editor pose Fotor dibuka di tab baru. Unggah file bernama dewasaai-karakter-untuk-ubah-pose.jpg, lalu tulis pose yang kamu inginkan. Foto tidak dikirim otomatis."
-    : "Foto karakter sudah diunduh. Popup editor mungkin diblokir; buka Fotor melalui tautan ini: https://www.fotor.com/ai-image-generator/change-image-pose/ lalu unggah file dewasaai-karakter-untuk-ubah-pose.jpg.");
-});
+poseBtn.addEventListener("click", () => runTargetedEdit("pose"));
 
 characterFile.addEventListener("change", async () => {
   const file = characterFile.files?.[0];
