@@ -167,8 +167,7 @@ export default async function handler(req, res) {
     if (!videoId || videoId.length > 200) return res.status(400).json({ error: "video_id tidak valid." });
     if (req.query?.provider === "cloudinary") {
       if (!cloudinaryReady()) return res.status(503).json({ error: "Kredensial Cloudinary belum lengkap." });
-      if (!apiKey) return res.status(503).json({ error: "AGNES_API_KEY belum tersedia untuk memeriksa status Agnes." });
-    try { return res.status(200).json(await getCloudinaryVideo(videoId)); }
+      try { return res.status(200).json(await getCloudinaryVideo(videoId)); }
       catch (error) { return res.status(502).json({ error: error.message || "Gagal memeriksa Cloudinary." }); }
     }
     try {
