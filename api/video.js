@@ -38,14 +38,15 @@ async function createCloudinaryVideo(firstFrame, prompt, seconds, aspectRatio) {
   });
   const job = await readJson(response);
   const jobData = job.data || job;
-  if (!response.ok || !jobData.job_id) throw new Error(job.message || jobData.message || "Cloudinary Image to Video menolak permintaan (HTTP " + response.status + ").");
+  const jobError = job.error?.message || jobData.error?.message || job.message || jobData.message;
+  if (!response.ok || !jobData.job_id) throw new Error(jobError || "Cloudinary Image to Video menolak permintaan (HTTP " + response.status + ").");
   return { video_id: jobData.job_id, provider: "cloudinary", status: jobData.status || "pending" };
 }
 async function getCloudinaryVideo(jobId) {
   const response = await fetch("https://api.cloudinary.com/v2/video/" + encodeURIComponent(process.env.CLOUDINARY_CLOUD_NAME) + "/image_to_video/generate/" + encodeURIComponent(jobId), { method: "GET", headers: { "Authorization": cloudinaryAuth() } });
   const result = await readJson(response);
   const data = result.data || result;
-  if (!response.ok) throw new Error(data.message || "Cloudinary gagal memeriksa status (HTTP " + response.status + ").");
+  if (!response.ok) throw new Error(data.error?.message || data.message || "Cloudinary gagal memeriksa status (HTTP " + response.status + ").");
   return { ...data, status: data.status, url: data.url || data.secure_url || null, provider: "cloudinary" };
 }
 
@@ -120,6 +121,14 @@ export default async function handler(req, res) {
       }
       return res.status(200).json({ ...data, provider: "agnes" });
     } catch (error) {
+      if (mode === "keyframe" && cloudinaryReady()) {
+        try {
+          const fallback = await createCloudinaryVideo(firstFrame, prompt, Number(seconds), aspectRatio);
+          return res.status(200).json({ ...fallback, fallback_from: "agnes_network_error", message: "Agnes tidak dapat dihubungi. Permintaan dialihkan ke Cloudinary." });
+        } catch (fallbackError) {
+          return res.status(502).json({ error: "Agnes tidak dapat dihubungi: " + (error.message || "network error") + ". Cadangan Cloudinary gagal: " + (fallbackError.message || "kesalahan tidak diketahui") });
+        }
+      }
       return res.status(502).json({ error: "Tidak dapat menghubungi layanan video Agnes: " + (error.message || "network error") });
     }
   }
