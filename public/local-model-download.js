@@ -17,13 +17,18 @@
   ];
   const TOTAL = FILES.reduce((sum, file) => sum + file.size, 0);
   let controller = null;
-
   const formatGB = bytes => (bytes / 1_000_000_000).toFixed(2) + " GB";
 
   async function inspectStorage() {
-    if (!navigator.storage?.estimate) throw new Error("Browser tidak menyediakan pemeriksaan ruang penyimpanan.");
+    if (!navigator.storage || typeof navigator.storage.estimate !== "function") {
+      throw new Error("Browser ini tidak menyediakan Storage Estimate API. Coba Chrome versi terbaru.");
+    }
+    if (!("caches" in window)) throw new Error("Cache Storage tidak tersedia di browser ini.");
     const estimate = await navigator.storage.estimate();
-    const available = Math.max(0, (estimate.quota || 0) - (estimate.usage || 0));
+    if (!estimate || !Number.isFinite(estimate.quota)) {
+      throw new Error("Browser tidak memberikan informasi kuota penyimpanan.");
+    }
+    const available = Math.max(0, estimate.quota - (estimate.usage || 0));
     const cache = await caches.open(CACHE_NAME);
     let cachedBytes = 0;
     let cachedCount = 0;
@@ -31,31 +36,35 @@
       const response = await cache.match(BASE + file.path);
       if (response) { cachedCount++; cachedBytes += file.size; }
     }
-    return { available, quota: estimate.quota || 0, usage: estimate.usage || 0, cachedBytes, cachedCount };
+    return { available, quota: estimate.quota, usage: estimate.usage || 0, cachedBytes, cachedCount };
   }
 
-  checkBtn.addEventListener("click", async () => {
+  window.dewasaaiCheckLocalModel = async () => {
     checkBtn.disabled = true;
-    status.textContent = "Memeriksa ruang penyimpanan browser…";
+    downloadBtn.disabled = true;
+    status.textContent = "Tombol berfungsi. Sedang memeriksa ruang penyimpanan browser…";
     try {
       const info = await inspectStorage();
       const remaining = Math.max(0, TOTAL - info.cachedBytes);
       const enough = info.available >= remaining + 200_000_000;
       status.textContent =
-        "Ruang tersedia untuk situs: " + formatGB(info.available) +
+        "Kuota situs: " + formatGB(info.quota) +
+        "; sudah digunakan: " + formatGB(info.usage) +
+        "; tersedia: " + formatGB(info.available) +
         ". Model tersimpan: " + info.cachedCount + "/" + FILES.length +
         " berkas (" + formatGB(info.cachedBytes) + "). " +
-        (enough ? "Ruang cukup untuk melanjutkan unduhan." : "Ruang browser belum cukup; kosongkan ruang browser atau perangkat terlebih dahulu.");
+        (enough ? "Ruang cukup untuk melanjutkan unduhan." : "Ruang browser belum cukup untuk model dan cadangan 200 MB.");
       downloadBtn.disabled = !enough || info.cachedCount === FILES.length;
       if (info.cachedCount === FILES.length) status.textContent += " Model sudah tersimpan di browser.";
     } catch (error) {
-      status.textContent = "Pemeriksaan gagal: " + (error.message || String(error));
+      status.textContent = "Pemeriksaan gagal: " + (error && error.message ? error.message : String(error));
       downloadBtn.disabled = true;
     } finally {
       checkBtn.disabled = false;
     }
-  });
+  };
 
+  checkBtn.addEventListener("click", () => window.dewasaaiCheckLocalModel());
   cancelBtn.addEventListener("click", () => {
     if (controller) controller.abort();
     status.textContent = "Pembatalan unduhan diminta…";
@@ -82,29 +91,25 @@
           progress.value = Math.round(completedBytes / TOTAL * 100);
           continue;
         }
-        status.textContent = "Mengunduh berkas " + (i + 1) + "/" + FILES.length + ": " + file.path +
-          ". Berkas besar mungkin memerlukan waktu lama.";
+        status.textContent = "Mengunduh berkas " + (i + 1) + "/" + FILES.length + ": " + file.path + ". Berkas besar mungkin memerlukan waktu lama.";
         const response = await fetch(url, { signal: controller.signal, mode: "cors", credentials: "omit" });
         if (!response.ok || response.type === "opaque") throw new Error("Server model menolak unduhan " + file.path + " (HTTP " + response.status + ").");
         await cache.put(url, response);
         completedBytes += file.size;
         progress.value = Math.min(100, Math.round(completedBytes / TOTAL * 100));
       }
-      status.textContent = "Unduhan model selesai dan tersimpan di cache browser. Ini belum mengaktifkan pembuatan gambar; tahap berikutnya memasang ONNX Runtime dan pipeline Small SD.";
+      status.textContent = "Unduhan model selesai dan tersimpan. Mesin inferensi belum dipasang, jadi pembuatan gambar belum aktif.";
       progress.value = 100;
     } catch (error) {
-      if (error.name === "AbortError") {
-        status.textContent = "Unduhan dibatalkan. Berkas yang sudah selesai tetap tersimpan dan dapat dilewati saat melanjutkan.";
-      } else {
-        status.textContent = "Unduhan gagal: " + (error.message || String(error)) + ". Periksa koneksi Wi-Fi dan coba lagi.";
-      }
+      status.textContent = error && error.name === "AbortError" ? "Unduhan dibatalkan. Berkas yang sudah selesai tetap tersimpan." : "Unduhan gagal: " + (error && error.message ? error.message : String(error));
     } finally {
       controller = null;
       cancelBtn.hidden = true;
       cancelBtn.disabled = false;
       checkBtn.disabled = false;
-      const info = await inspectStorage().catch(() => null);
-      downloadBtn.disabled = !info || info.cachedCount === FILES.length || info.available < (TOTAL - (info?.cachedBytes || 0)) + 200_000_000;
+      await window.dewasaaiCheckLocalModel();
     }
   });
+
+  status.textContent = "Pemeriksa penyimpanan siap. Tekan tombol untuk mulai.";
 })();
