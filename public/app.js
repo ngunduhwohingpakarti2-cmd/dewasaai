@@ -1448,6 +1448,8 @@ videoCopyBtn.addEventListener("click", async () => {
   }
   window.addEventListener("dewasaai:add-production-scene", event => {
     const seed = event.detail || {};
+    const pending = window.dewasaaiPendingProductionScenes || [];
+    window.dewasaaiPendingProductionScenes = pending.filter(item => item.draftId !== seed.draftId);
     const draftId = seed.draftId || null;
     // Reuse an existing matching scene if this draft is sent again; otherwise create it.
     const existing = draftId && scenes.find(item => item.draftId === draftId);
@@ -1476,6 +1478,10 @@ videoCopyBtn.addEventListener("click", async () => {
       seconds: seed.seconds || 4
     });
     status.textContent = "Naskah dan durasi adegan otomatis masuk dari Tahap 5. Pilih gambar untuk tiap adegan.";
+  });
+  // Drain scene requests queued before this production timeline finished initializing.
+  (window.dewasaaiPendingProductionScenes || []).slice().forEach(seed => {
+    window.dispatchEvent(new CustomEvent("dewasaai:add-production-scene", { detail: seed }));
   });
   window.addEventListener("dewasaai:update-production-scene", event => syncProductionScene(event.detail || {}));
   let audioBusy = false;
