@@ -172,3 +172,12 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 /* Native Android file picker: the real input covers the visible label. */
 #chatForm .chat-photo-picker { position:relative; overflow:hidden; min-height:44px; align-items:center; justify-content:center; cursor:pointer; }
 #chatForm #chatPhotoFile { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:100px; }
+
+
+/* Make narration voice controls unmistakable and full-width on every screen. */
+.production-audio { display:grid; grid-template-columns:1fr; gap:10px; margin:12px 0; padding:13px; border:1px solid #8b5cf6; border-radius:12px; background:#202b43; }
+.production-voice-picker { display:grid; gap:8px; color:#fff; font-size:14px; }
+.production-voice-picker strong { color:#e9ddff; font-size:13px; letter-spacing:.2px; }
+.production-voice-picker select { width:100%; min-height:46px; padding:11px; border:2px solid #a78bfa; border-radius:9px; background:#101827; color:#fff; font:inherit; font-size:15px; }
+.production-audio #generateNarrationBtn { justify-self:start; }
+@media(max-width:650px) { .production-audio { margin:10px 0; padding:12px; } .production-audio #generateNarrationBtn { width:100%; } }
