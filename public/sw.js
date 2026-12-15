@@ -1,10 +1,10 @@
-const CACHE = "dewasaai-v51";
-const ASSETS = ["/", "/style.css", "/app.js", "/scene-splitter.js", "/manifest.webmanifest", "/webgpu-test.js"];
+const CACHE = "dewasaai-v52";
+const ASSETS = ["/", "/style.css", "/app.js", "/scene-splitter.js", "/manifest.webmanifest", "/webgpu-test.js", "/local-model-download.js"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE && key !== "dewasaai-small-sd-model-v1").map((key) => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
