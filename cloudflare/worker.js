@@ -3,6 +3,7 @@ const EDIT_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const ALLOWED_ORIGIN = "https://dewasaai.vercel.app";
 const MAX_PROMPT_LENGTH = 4000;
 const SIZES = { portrait: { width: 384, height: 576 }, square: { width: 576, height: 576 }, landscape: { width: 576, height: 384 } };
+const EDIT_SIZES = { portrait: { width: 320, height: 480 }, square: { width: 480, height: 480 }, landscape: { width: 480, height: 320 } };
 const MAX_IMAGE_BASE64_LENGTH = 8000000;
 
 function cors() {
@@ -40,6 +41,7 @@ export default {
         model: GENERATE_MODEL,
         models: { generate: GENERATE_MODEL, edit: EDIT_MODEL },
         defaultImage: { width: 512, height: 768, orientation: "portrait", steps: 4, guidance: 4.5 },
+        editOutput: { portrait: "320x480", square: "480x480", landscape: "480x320" },
         supportedModes: ["generate", "edit"],
         freeTier: {
           plan: "Workers Free",
@@ -63,7 +65,7 @@ export default {
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
       const mode = body.mode === "edit" ? "edit" : "generate";
       const ratio = ["portrait", "square", "landscape"].includes(body.aspectRatio) ? body.aspectRatio : "portrait";
-      const { width, height } = SIZES[ratio];
+      const { width, height } = mode === "edit" ? EDIT_SIZES[ratio] : SIZES[ratio];
 
       if (!prompt) {
         return json({ error: "Prompt gambar wajib diisi." }, 400);
