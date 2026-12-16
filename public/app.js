@@ -87,6 +87,29 @@ async function readCharacterRecord() {
   } catch {}
   return null;
 }
+async function saveLatestImageRecord(record) {
+  const db = await openCharacterDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(CHARACTER_STORE_NAME, "readwrite");
+      tx.objectStore(CHARACTER_STORE_NAME).put(record, "latest-result");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Gagal menyimpan hasil gambar."));
+      tx.onabort = () => reject(tx.error || new Error("Penyimpanan hasil gambar dibatalkan."));
+    });
+  } finally { db.close(); }
+}
+async function readLatestImageRecord() {
+  const db = await openCharacterDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(CHARACTER_STORE_NAME, "readonly");
+      const request = tx.objectStore(CHARACTER_STORE_NAME).get("latest-result");
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Gagal membaca hasil gambar."));
+    });
+  } finally { db.close(); }
+}
 async function saveChatHistory() {
   try {
     const db = await openCharacterDb();
@@ -162,6 +185,23 @@ renderCharacter();
     }
   } catch {
     chatPhotoStatus.textContent = "Penyimpanan foto tidak dapat dibuka. Foto yang sudah tersimpan tidak dihapus.";
+  }
+  try {
+    const latestImage = await readLatestImageRecord();
+    if (latestImage?.base64) {
+      const restoredResult = document.createElement("img");
+      restoredResult.src = "data:" + (latestImage.mimeType || "image/jpeg") + ";base64," + latestImage.base64;
+      restoredResult.alt = "Hasil gambar terakhir yang dipulihkan";
+      restoredResult.loading = "lazy";
+      restoredResult.style.display = "block";
+      restoredResult.style.width = "100%";
+      restoredResult.style.maxWidth = "640px";
+      restoredResult.style.height = "auto";
+      restoredResult.style.borderRadius = "12px";
+      resultBox.replaceChildren(restoredResult);
+    }
+  } catch (error) {
+    console.warn("Hasil gambar terakhir tidak dapat dipulihkan.", error);
   }
   try {
     history = await readChatHistory();
@@ -625,6 +665,15 @@ async function runImageAction(mode, retryReference = null) {
       const ref = await blobToReference(blob);
       lastImageBase64 = ref.base64;
       lastImageMimeType = ref.mimeType;
+      try {
+        await saveLatestImageRecord({
+          base64: ref.base64,
+          mimeType: ref.mimeType || "image/jpeg",
+          savedAt: Date.now()
+        });
+      } catch (storageError) {
+        console.warn("Hasil gambar tampil tetapi gagal disimpan untuk pemulihan.", storageError);
+      }
       renderCharacter();
     } else {
       characterStatus.textContent = "Gambar Puter tampil, tetapi server gambar membatasi ekspor; fitur Karakter Saya belum bisa menyimpan gambar ini.";
