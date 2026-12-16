@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     let endpoint = "https://api.openai.com/v1/images/generations";
     let body;
     if (mode === "edit") {
-      const encoded = String(req.body?.imageBase64 || "").replace(/^data:image\\/[^;]+;base64,/i, "");
+      const encoded = String(req.body?.imageBase64 || "").replace(/^data:image\/[^;]+;base64,/i, "");
       if (!encoded) return res.status(400).json({ error: "Foto referensi untuk edit belum tersedia." });
       const image = Buffer.from(encoded, "base64");
       if (!image.length || image.length > MAX_IMAGE_BYTES) return res.status(400).json({ error: "Foto referensi kosong atau melebihi 10 MB." });
