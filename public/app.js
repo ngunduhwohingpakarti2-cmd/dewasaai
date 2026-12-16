@@ -187,23 +187,6 @@ renderCharacter();
     chatPhotoStatus.textContent = "Penyimpanan foto tidak dapat dibuka. Foto yang sudah tersimpan tidak dihapus.";
   }
   try {
-    const latestImage = await readLatestImageRecord();
-    if (latestImage?.base64) {
-      const restoredResult = document.createElement("img");
-      restoredResult.src = "data:" + (latestImage.mimeType || "image/jpeg") + ";base64," + latestImage.base64;
-      restoredResult.alt = "Hasil gambar terakhir yang dipulihkan";
-      restoredResult.loading = "lazy";
-      restoredResult.style.display = "block";
-      restoredResult.style.width = "100%";
-      restoredResult.style.maxWidth = "640px";
-      restoredResult.style.height = "auto";
-      restoredResult.style.borderRadius = "12px";
-      resultBox.replaceChildren(restoredResult);
-    }
-  } catch (error) {
-    console.warn("Hasil gambar terakhir tidak dapat dipulihkan.", error);
-  }
-  try {
     history = await readChatHistory();
     if (history.length) {
       messages.replaceChildren();
@@ -216,6 +199,26 @@ renderCharacter();
     }
   } catch (error) {
     console.warn("Riwayat chat tidak dapat dipulihkan.", error);
+  }
+  try {
+    const latestImage = await readLatestImageRecord();
+    if (latestImage?.base64) {
+      lastImageBase64 = latestImage.base64;
+      lastImageMimeType = latestImage.mimeType || "image/jpeg";
+      const restoredBox = bubble("assistant", "Hasil gambar terakhir dipulihkan dari penyimpanan perangkat.");
+      const restoredResult = document.createElement("img");
+      restoredResult.src = "data:" + lastImageMimeType + ";base64," + lastImageBase64;
+      restoredResult.alt = "Hasil gambar terakhir yang dipulihkan";
+      restoredResult.loading = "lazy";
+      restoredResult.style.display = "block";
+      restoredResult.style.width = "100%";
+      restoredResult.style.maxWidth = "640px";
+      restoredResult.style.height = "auto";
+      restoredResult.style.borderRadius = "12px";
+      restoredBox.append(restoredResult);
+    }
+  } catch (error) {
+    console.warn("Hasil gambar terakhir tidak dapat dipulihkan.", error);
   }
   renderCharacter();
   updateButtons();
