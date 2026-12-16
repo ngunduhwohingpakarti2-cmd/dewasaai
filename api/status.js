@@ -5,6 +5,7 @@ export default function handler(req, res) {
   const IMAGE_API_KEY = process.env.AGNES_API_KEY || "";
   const EROQ_API_KEY = process.env.EROQ_API_KEY || "";
   const AGNES_API_KEY = process.env.AGNES_API_KEY || "";
+  const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
   const JSON2VIDEO_API_KEY = process.env.JSON2VIDEO_API_KEY || "";
 
   res.setHeader("Cache-Control", "no-store");
@@ -14,6 +15,8 @@ export default function handler(req, res) {
     model: MODEL || null,
     mode: API_KEY && MODEL ? "connected" : "setup-required",
     imageConfigured: Boolean(IMAGE_API_KEY),
+    openaiImageConfigured: Boolean(OPENAI_API_KEY),
+    openaiImageModel: OPENAI_API_KEY ? "gpt-image-2.6-flare" : null,
     imageModel: IMAGE_API_KEY ? "agnes-image-2.1-flash" : null,
     eroqImageConfigured: Boolean(EROQ_API_KEY),
     eroqImageModel: EROQ_API_KEY ? "eroq-phone-uncensored" : null,
