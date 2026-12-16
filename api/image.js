@@ -1,6 +1,6 @@
 // Text-to-image via Agnes AI. FAL is intentionally not called because its account balance is exhausted.
 const BASE_URL = "https://apihub.agnes-ai.com";
-const MODEL = "agnes-image-2.1-flash";
+const MODEL = "agnes-image-2.0-flash";
 // Fast mode: request a lighter portrait output to reduce generation and transfer time.
 
 export default async function handler(req, res) {
