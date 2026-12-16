@@ -48,7 +48,7 @@ export default async function handler(req, res) {
         prompt,
         size: "512x768",
         n: 1,
-        extra_body: { response_format: "url" }
+        return_base64: true
       }),
       signal: AbortSignal.timeout(90000)
     });
@@ -71,7 +71,12 @@ export default async function handler(req, res) {
     let imageBuffer;
     let contentType = "image/png";
 
-    if (typeof imageUrl === "string" && /^https:\/\//i.test(imageUrl)) {
+    // Prefer direct Base64 output so the server does not need a second
+    // network request to download the generated image from a temporary URL.
+    if (typeof base64 === "string" && base64.length) {
+      imageBuffer = Buffer.from(base64.replace(/^data:image\/[^;]+;base64,/i, ""), "base64");
+    } else if (typeof imageUrl === "string" && /^https:\/\//i.test(imageUrl)) {
+      // Keep URL handling as a compatibility fallback if the provider ignores return_base64.
       const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(30000) });
       if (!imageResponse.ok) {
         return res.status(502).json({ error: "Agnes selesai membuat gambar, tetapi hasilnya gagal diunduh." });
@@ -81,8 +86,6 @@ export default async function handler(req, res) {
         return res.status(502).json({ error: "Agnes mengembalikan format yang bukan gambar." });
       }
       imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-    } else if (typeof base64 === "string" && base64.length) {
-      imageBuffer = Buffer.from(base64, "base64");
     } else {
       return res.status(502).json({ error: "Agnes tidak mengembalikan URL atau data gambar yang valid." });
     }
