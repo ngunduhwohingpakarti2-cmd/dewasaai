@@ -249,6 +249,7 @@ connectPuterBtn.addEventListener("click", async () => {
 });
 
 if (window.puter?.auth?.isSignedIn?.()) refreshPuterStatus();
+if (imageProviderSelect) imageProviderSelect.addEventListener("change", () => { imageBtn.textContent = imageProviderSelect.value === "openai" ? "✦ Buat Gambar via OpenAI" : "✦ Buat Gambar via Agnes"; });
 
 function hasAgeConfirmation() {
   try {
