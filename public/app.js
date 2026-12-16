@@ -624,7 +624,7 @@ async function runImageAction(mode, retryReference = null) {
     }
     let blob;
     if (requestMode === "generate" && !useSavedCharacter) {
-      resultBox.textContent = "Menghubungi Agnes Image 2.1 Flash…";
+      resultBox.textContent = "Menghubungi Agnes Image 2.0 Flash (mode cepat)…";
       const response = await fetch("/api/image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
