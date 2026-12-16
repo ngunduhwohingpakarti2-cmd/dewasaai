@@ -225,7 +225,9 @@
         </div>
         <div id="chatPhotoPreview" class="chat-photo-preview" hidden></div>
         <button id="sendBtn" type="button" onclick="if(window.dewasaaiSendMessage){window.dewasaaiSendMessage();}else{alert('Aplikasi belum siap. Muat ulang halaman.');}">Kirim</button>
+        <label class="studio-field">Mesin gambar<select id="imageProvider"><option value="agnes">Agnes (mesin lama)</option><option value="openai" disabled>OpenAI Image (perlu OPENAI_API_KEY)</option></select></label>
         <button id="imageBtn" type="button" class="image-button">✦ Buat Gambar via Agnes</button>
+        <small class="image-note">OpenAI Image memerlukan API key dan saldo API terpisah dari langganan ChatGPT.</small>
         <button id="eroqImageBtn" type="button" class="image-button">✦ Susun Prompt Karakter Gratis (Lokal)</button>
         <small class="image-note">Menyusun prompt karakter di perangkat ini saja. Tidak membuat gambar, tidak menghubungi Eroq, dan tidak memakai kredit.</small>
         <small class="image-note">Tulis deskripsi lalu tekan tombol ini untuk menyusun prompt tanpa koneksi layanan berbayar.</small>
