@@ -10,6 +10,7 @@ const input = document.querySelector("#prompt");
 const messages = document.querySelector("#messages");
 const sendBtn = document.querySelector("#sendBtn");
 const imageBtn = document.querySelector("#imageBtn");
+const imageProviderSelect = document.querySelector("#imageProvider");
 const eroqImageBtn = document.querySelector("#eroqImageBtn");
 const editBtn = document.querySelector("#editBtn");
 const quickEditBtn = document.querySelector("#quickEditBtn");
@@ -306,7 +307,9 @@ async function refreshStatus() {
     const response = await fetch("/api/status");
     const data = await response.json();
     status.textContent = data.configured ? "AI terhubung" : "AI belum diatur";
-    side.textContent = (data.configured ? `Teks: ${data.model}` : "Teks AI belum diatur") + " · " + (data.imageConfigured ? `Gambar: ${data.imageModel || "Agnes siap"}` : "Gambar: AGNES_API_KEY belum diatur di Vercel");
+    side.textContent = (data.configured ? `Teks: ${data.model}` : "Teks AI belum diatur") + " · " + (data.openaiImageConfigured ? "OpenAI gambar siap" : data.imageConfigured ? "Agnes gambar siap" : "Mesin gambar belum diatur");
+    if (imageProviderSelect) { const option = imageProviderSelect.querySelector('option[value="openai"]'); if (option) option.disabled = !data.openaiImageConfigured; if (imageProviderSelect.value === "openai" && !data.openaiImageConfigured) imageProviderSelect.value = "agnes"; }
+    if (imageBtn) imageBtn.textContent = imageProviderSelect?.value === "openai" ? "✦ Buat Gambar via OpenAI" : "✦ Buat Gambar via Agnes";
   } catch {
     status.textContent = "Server tidak terhubung";
     side.textContent = "Server tidak terhubung";
@@ -626,7 +629,18 @@ async function runImageAction(mode, retryReference = null) {
       payload.imageMimeType = "image/jpeg";
     }
     let blob;
-    if (requestMode === "generate" && !useSavedCharacter) {
+    const selectedProvider = imageProviderSelect?.value || "agnes";
+    if (selectedProvider === "openai") {
+      resultBox.textContent = requestMode === "edit" ? "Mengirim foto referensi ke OpenAI untuk diedit…" : "Menghubungi OpenAI Image…";
+      const response = await fetch("/api/openai-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: payload.prompt, mode: requestMode, imageBase64: payload.imageBase64 || undefined, imageMimeType: payload.imageMimeType || undefined }),
+        signal: AbortSignal.timeout(180000)
+      });
+      if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error || `Server OpenAI merespons kode ${response.status}.`); }
+      blob = await response.blob();
+    } else if (requestMode === "generate" && !useSavedCharacter) {
       resultBox.textContent = "Menghubungi Agnes Image 2.0 Flash (mode cepat)…";
       const response = await fetch("/api/image", {
         method: "POST",
