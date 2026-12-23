@@ -208,7 +208,7 @@ renderCharacter();
         const content = Array.isArray(item.content)
           ? (item.content.find(part => part?.type === "text")?.text || "Foto terlampir pada pesan sebelumnya.")
           : String(item.content || "");
-        bubble(item.role === "assistant" ? "assistant" : "user", content);
+        bubble(item.role === "assistant" ? "assistant" : "user", content, history.indexOf(item));
       }
     }
   } catch (error) {
@@ -293,7 +293,28 @@ enterBtn.addEventListener("click", () => {
   showMainApp();
 });
 
-function bubble(role, text) {
+function addMessageSelection(wrap, historyIndex) {
+  if (!Number.isInteger(historyIndex) || historyIndex < 0) return;
+  wrap.dataset.historyIndex = String(historyIndex);
+  const label = document.createElement("label");
+  label.className = "message-select";
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.className = "message-select-checkbox";
+  checkbox.setAttribute("aria-label", "Pilih pesan ini untuk dihapus");
+  label.append(checkbox, document.createTextNode("Pilih"));
+  wrap.append(label);
+}
+
+function updateSelectedDeleteButton() {
+  const button = document.querySelector("#deleteSelectedMessages");
+  if (!button) return;
+  const count = messages.querySelectorAll(".message-select-checkbox:checked").length;
+  button.disabled = count === 0;
+  button.textContent = count ? `Hapus yang dipilih (${count})` : "Hapus yang dipilih";
+}
+
+function bubble(role, text, historyIndex = null) {
   const welcome = messages.querySelector(".welcome");
   if (welcome) welcome.remove();
 
@@ -309,6 +330,7 @@ function bubble(role, text) {
   content.textContent = text;
 
   wrap.append(avatar, content);
+  addMessageSelection(wrap, historyIndex);
   messages.append(wrap);
   messages.scrollTop = messages.scrollHeight;
   return content;
@@ -358,7 +380,7 @@ async function send(text, retryExisting = false) {
     if (!retryExisting) {
       history.push({ role: "user", content: userContent });
       void saveChatHistory();
-      bubble("user", visibleMessage + (photoToSend ? "  📷 Foto terlampir" : ""));
+      bubble("user", visibleMessage + (photoToSend ? "  📷 Foto terlampir" : ""), history.length - 1);
     }
 
     input.value = "";
@@ -380,6 +402,8 @@ async function send(text, retryExisting = false) {
 
     waiting.textContent = data.reply;
     history.push({ role: "assistant", content: data.reply });
+    const replyBubble = waiting?.closest(".bubble");
+    if (replyBubble) addMessageSelection(replyBubble, history.length - 1);
     void saveChatHistory();
     if (photoToSend) {
       attachedChatPhoto = null;
@@ -1057,6 +1081,37 @@ document.querySelector("#newChat").addEventListener("click", () => {
 });
 
 document.querySelector("#deleteSavedMessagesMobile")?.addEventListener("click", () => document.querySelector("#deleteSavedMessages").click());
+
+document.querySelector("#deleteSelectedMessages")?.addEventListener("click", async () => {
+  const selected = [...messages.querySelectorAll(".bubble[data-history-index] input.message-select-checkbox:checked")]
+    .map(box => Number(box.closest(".bubble").dataset.historyIndex))
+    .filter(Number.isInteger);
+  if (!selected.length) return;
+  if (!window.confirm(`Hapus ${selected.length} pesan yang ditandai saja? Pesan lain akan tetap tersimpan.`)) return;
+  const button = document.querySelector("#deleteSelectedMessages");
+  button.disabled = true;
+  try {
+    const remove = new Set(selected);
+    history = history.filter((_, index) => !remove.has(index));
+    await saveChatHistory();
+    messages.replaceChildren();
+    history.forEach((item, index) => {
+      const content = Array.isArray(item.content)
+        ? (item.content.find(part => part?.type === "text")?.text || "Foto terlampir pada pesan sebelumnya.")
+        : String(item.content || "");
+      bubble(item.role === "assistant" ? "assistant" : "user", content, index);
+    });
+    updateSelectedDeleteButton();
+  } catch (error) {
+    alert("Pesan belum berhasil dihapus: " + (error.message || "Terjadi kesalahan."));
+  } finally {
+    updateSelectedDeleteButton();
+  }
+});
+messages.addEventListener("change", event => {
+  if (event.target.matches(".message-select-checkbox")) updateSelectedDeleteButton();
+});
+updateSelectedDeleteButton();
 
 document.querySelector("#deleteSavedMessages").addEventListener("click", async () => {
   if (!history.length) {
