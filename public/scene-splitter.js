@@ -11,32 +11,44 @@
 
     const splitText = text => {
       const normalized = String(text || "").replace(/\r/g, "\n").trim();
-      const blocks = normalized.split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
-      let units = [];
-      for (const block of (blocks.length > 1 ? blocks : normalized.split("\n").map(x => x.trim()).filter(Boolean))) {
-        const cleaned = block
-          .replace(/^\s*(?:(?:adegan|scene)\s*\d+\s*[:.)-]?|[-*•]|\d+[.)])\s*/i, "")
-          .replace(/\s+/g, " ").trim();
-        if (!cleaned || /^(?:storyboard|naskah|voice.?over|daftar shot|caption|judul)\s*:?$/i.test(cleaned)) continue;
-        const sentences = cleaned.match(/[^.!?]+(?:[.!?]+|$)/g) || [cleaned];
-        units.push(...sentences.map(x => x.trim()).filter(Boolean));
+      const lines = normalized.split(/\n+/).map(x => x.trim()).filter(Boolean);
+      const units = [];
+      let activeSpeaker = "Narator";
+      for (const raw of lines) {
+        const line = raw.replace(/^\s*(?:(?:adegan|scene)\s*\d+\s*[:.)-]?|[-*•]|\d+[.)])\s*/i, "").trim();
+        if (!line || /^(?:storyboard|naskah|voice.?over|daftar shot|caption|judul)\s*:?$/i.test(line)) continue;
+        const match = line.match(/^(anak|bocah|putra|putri|ibu|mama|bunda|ayah|bapak|narator)\s*:\s*(.*)$/i);
+        if (match) {
+          activeSpeaker = /^(anak|bocah|putra|putri)$/i.test(match[1]) ? "Anak" :
+            /^(ibu|mama|bunda)$/i.test(match[1]) ? "Ibu" :
+            /^(ayah|bapak)$/i.test(match[1]) ? "Ayah" : "Narator";
+          if (!match[2]) continue;
+          const content = match[2];
+          const sentences = content.match(/[^.!?]+(?:[.!?]+|$)/g) || [content];
+          sentences.forEach(value => units.push({speaker:activeSpeaker,text:value.trim()}));
+        } else {
+          const sentences = line.match(/[^.!?]+(?:[.!?]+|$)/g) || [line];
+          sentences.forEach(value => units.push({speaker:activeSpeaker,text:value.trim()}));
+        }
       }
-      if (!units.length) units = [normalized];
+      if (!units.length) units.push({speaker:"Narator",text:normalized});
       const groups = [];
-      let current = "";
+      let current = null;
       for (const unit of units) {
-        const candidate = current ? current + " " + unit : unit;
-        if (current && candidate.length > 260 && groups.length < 7) {
+        const candidate = current && current.speaker === unit.speaker ? current.text + " " + unit.text : unit.text;
+        if (current && (current.speaker !== unit.speaker || candidate.length > 260) && groups.length < 7) {
           groups.push(current);
-          current = unit;
-        } else current = candidate;
+          current = {speaker:unit.speaker,text:unit.text};
+        } else if (!current || current.speaker !== unit.speaker) current = {speaker:unit.speaker,text:unit.text};
+        else current.text = candidate;
       }
       if (current) groups.push(current);
       while (groups.length > 8) {
         const last = groups.pop();
-        groups[groups.length - 1] += " " + last;
+        if (groups[groups.length - 1].speaker === last.speaker) groups[groups.length - 1].text += " " + last.text;
+        else groups[groups.length - 1] = last;
       }
-      return groups.filter(Boolean);
+      return groups.filter(item => item.text);
     };
 
     button.addEventListener("click", event => {
@@ -54,10 +66,11 @@
         return;
       }
       list.replaceChildren();
-      const sceneData = scenes.map((narration, index) => ({
+      const sceneData = scenes.map((part, index) => ({
         draftId: "browser-scene-" + Date.now() + "-" + index,
-        narration: narration.slice(0, 1200),
-        caption: narration.slice(0, 120),
+        speaker: part.speaker,
+        narration: part.text.slice(0, 1200),
+        caption: part.text.slice(0, 120),
         seconds: Math.max(4, Math.min(12, Math.ceil(narration.length / 18))),
         imageBlob: null,
         imageUrl: null
@@ -66,7 +79,7 @@
         const card = document.createElement("article");
         card.className = "ai-scene-card";
         const heading = document.createElement("b");
-        heading.textContent = "Adegan " + (index + 1);
+        heading.textContent = "Adegan " + (index + 1) + " · " + scene.speaker;
         const narrationLabel = document.createElement("label");
         narrationLabel.textContent = "Narasi / dialog";
         const narration = document.createElement("textarea");
@@ -75,7 +88,7 @@
         narration.addEventListener("input", () => {
           scene.narration = narration.value;
           scene.caption = narration.value.slice(0, 120);
-          window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", {detail:{draftId:scene.draftId,narration:scene.narration,caption:scene.caption}}));
+          window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", {detail:{draftId:scene.draftId,narration:scene.narration,caption:scene.caption,speaker:scene.speaker}}));
         });
         narrationLabel.append(narration);
         const promptLabel = document.createElement("label");
@@ -104,6 +117,8 @@
           window.speechSynthesis.cancel();
           const utterance = new SpeechSynthesisUtterance(scene.narration);
           utterance.lang = "id-ID";
+          utterance.pitch = scene.speaker === "Anak" ? 1.35 : scene.speaker === "Ibu" ? 0.96 : 1;
+          utterance.rate = scene.speaker === "Anak" ? 1.08 : 0.96;
           window.speechSynthesis.speak(utterance);
         });
         const send = document.createElement("button");
@@ -125,7 +140,7 @@
         });
         send.addEventListener("click", () => {
           window.dispatchEvent(new CustomEvent("dewasaai:update-production-scene", {detail:{
-            draftId:scene.draftId,imageBlob:scene.imageBlob,caption:scene.caption,narration:scene.narration,seconds:scene.seconds
+            draftId:scene.draftId,imageBlob:scene.imageBlob,caption:scene.caption,narration:scene.narration,seconds:scene.seconds,speaker:scene.speaker
           }}));
           status.textContent = "Adegan " + (index + 1) + " dikirim ke timeline Studio Produksi.";
         });
@@ -133,7 +148,7 @@
         actions.append(listen, send);
         card.append(heading, narrationLabel, promptLabel, uploadLabel, actions, image);
         list.append(card);
-        const transfer = {draftId:scene.draftId,caption:scene.caption,narration:scene.narration,seconds:scene.seconds};
+        const transfer = {draftId:scene.draftId,caption:scene.caption,narration:scene.narration,seconds:scene.seconds,speaker:scene.speaker};
         const deliverToStudio = attempt => {
           const root = document.getElementById("productionScenes");
           const before = root ? root.querySelectorAll(".production-scene").length : 0;
