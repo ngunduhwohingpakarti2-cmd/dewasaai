@@ -74,15 +74,26 @@ export default async function handler(req, res) {
       ]
     };
 
-    const response = await fetch(`${API_BASE_URL}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(55000)
-    });
+    let response;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      response = await fetch(\`${API_BASE_URL}/chat/completions\`, {
+        method: "POST",
+        headers: {
+          Authorization: \`Bearer \${API_KEY}\`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(55000)
+      });
+      const retryable = [429, 500, 502, 503, 504].includes(response.status);
+      if (!retryable || attempt === 1) break;
+      console.warn("[chat] provider busy; retrying once", {
+        status: response.status, model: MODEL, upstreamHost,
+        elapsedMs: Date.now() - requestStartedAt
+      });
+      try { await response.body?.cancel(); } catch (_) {}
+      await new Promise(resolve => setTimeout(resolve, 900));
+    }
 
     if (!response.ok) {
       console.error("[chat] upstream http error", { status: response.status, model: MODEL, upstreamHost, elapsedMs: Date.now() - requestStartedAt });
