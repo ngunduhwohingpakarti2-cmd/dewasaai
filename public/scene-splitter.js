@@ -66,7 +66,7 @@
         speaker: part.speaker,
         narration: part.text.slice(0, 1200),
         caption: part.text.slice(0, 120),
-        seconds: Math.max(4, Math.min(12, Math.ceil(narration.length / 18))),
+        seconds: Math.max(4, Math.min(12, Math.ceil(part.text.length / 18))),
         imageBlob: null,
         imageUrl: null
       }));
