@@ -1301,7 +1301,7 @@ videoCopyBtn.addEventListener("click", async () => {
 
   const makeScene = (seed = {}) => {
     const id = ++sceneCounter;
-    const scene = { id, draftId: seed.draftId || null, file: null, image: null, caption: String(seed.caption || ""), narration: String(seed.narration || seed.caption || ""), seconds: automaticClipSeconds(seed.narration || seed.caption) };
+    const scene = { id, draftId: seed.draftId || null, speaker: String(seed.speaker || "Narator"), file: null, image: null, caption: String(seed.caption || ""), narration: String(seed.narration || seed.caption || ""), seconds: automaticClipSeconds(seed.narration || seed.caption) };
     scenes.push(scene);
     const card = document.createElement("article");
     card.className = "production-scene";
@@ -1309,7 +1309,7 @@ videoCopyBtn.addEventListener("click", async () => {
     const heading = document.createElement("div");
     heading.className = "production-scene-heading";
     const title = document.createElement("b");
-    title.textContent = "Adegan " + id;
+    title.textContent = "Adegan " + id + " · " + scene.speaker;
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "remove-scene";
@@ -1515,6 +1515,7 @@ videoCopyBtn.addEventListener("click", async () => {
       draftId,
       caption: data.narration || data.caption || "",
       narration: data.narration || data.caption || "",
+      speaker: data.speaker || "Narator",
       seconds: data.seconds || 4
     });
     status.textContent = "Naskah berhasil diimpor ke timeline Studio Produksi.";
@@ -1552,6 +1553,7 @@ videoCopyBtn.addEventListener("click", async () => {
       draftId,
       caption: seed.narration || seed.caption || "",
       narration: seed.narration || seed.caption || "",
+      speaker: seed.speaker || "Narator",
       seconds: seed.seconds || 4
     });
     status.textContent = "Naskah dan durasi adegan otomatis masuk dari Tahap 5. Pilih gambar untuk tiap adegan.";
@@ -1799,6 +1801,7 @@ videoCopyBtn.addEventListener("click", async () => {
     if (!scene) return;
     if (seed.caption !== undefined) scene.caption = String(seed.caption || "");
     if (seed.narration !== undefined) scene.narration = String(seed.narration || "");
+    if (seed.speaker !== undefined) { scene.speaker = String(seed.speaker || "Narator"); const card = [...scenesRoot.querySelectorAll(".production-scene")].find(node => Number(node.dataset.sceneId) === scene.id); const heading = card?.querySelector(".production-scene-heading b"); if (heading) heading.textContent = "Adegan " + scene.id + " · " + scene.speaker; }
     if (seed.seconds !== undefined) scene.seconds = Math.max(1, Math.min(30, Number(seed.seconds) || 4));
     if (seed.imageBlob) {
       if (scene.image) URL.revokeObjectURL(scene.image.src);
@@ -1811,40 +1814,86 @@ videoCopyBtn.addEventListener("click", async () => {
   }
   let audioBusy = false;
   async function createProductionAudio(sourceText) {
-    const narration = String(sourceText || scenes.map((scene, index) => {
-      const line = String(scene.narration || scene.caption || "").trim();
-      return line ? "Adegan " + (index + 1) + ". " + line : "";
-    }).filter(Boolean).join("\n\n")).trim();
-    if (!narration) { status.textContent = "Belum ada narasi dari Tahap 5."; return; }
-    if (narration.length > 6000) { status.textContent = "Narasi lebih dari 6.000 karakter. Ringkas naskah terlebih dahulu."; return; }
+    const segments = scenes.map((scene, index) => ({
+      text: String(scene.narration || scene.caption || "").trim(),
+      speaker: String(scene.speaker || "Narator"),
+      index
+    })).filter(item => item.text);
+    if (!segments.length && sourceText) segments.push({text:String(sourceText).trim(),speaker:"Narator",index:0});
+    const narrationLength = segments.reduce((sum, item) => sum + item.text.length, 0);
+    if (!narrationLength) { status.textContent = "Belum ada narasi dari Tahap 5."; return; }
+    if (narrationLength > 6000) { status.textContent = "Narasi lebih dari 6.000 karakter. Ringkas naskah terlebih dahulu."; return; }
     if (audioBusy) return;
     audioBusy = true;
     if (generateAudioBtn) generateAudioBtn.disabled = true;
-    status.textContent = "Membuat audio narasi dari Tahap 5…";
+    status.textContent = "Mengenali pembicara dan membuat suara anak, ibu, serta narator secara terpisah…";
+    let audioContext;
     try {
-      const response = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: narration, voice: document.querySelector("#productionVoice")?.value || "Kore" }),
-        signal: AbortSignal.timeout(100000)
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Layanan TTS tidak tersedia.");
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const decoded = [];
+      for (let index = 0; index < segments.length; index++) {
+        const segment = segments[index];
+        const speaker = segment.speaker;
+        const voice = speaker === "Anak" ? "Puck" : speaker === "Ibu" ? "Kore" : speaker === "Ayah" ? "Charon" : (document.querySelector("#productionVoice")?.value || "Kore");
+        const response = await fetch("/api/tts", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({text:segment.text,voice,style:speaker}),
+          signal: AbortSignal.timeout(100000)
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || "Layanan TTS tidak tersedia pada adegan " + (segment.index + 1) + ".");
+        }
+        const buffer = await response.arrayBuffer();
+        decoded.push(await audioContext.decodeAudioData(buffer.slice(0)));
+        status.textContent = "Membuat audio pembicara " + speaker.toLowerCase() + " (" + (index + 1) + "/" + segments.length + ")…";
       }
-      const blob = await response.blob();
-      if (!blob.size) throw new Error("File audio kosong.");
-      const file = new File([blob], "dewasaai-narasi.wav", { type: "audio/wav" });
+      const sampleRate = decoded[0].sampleRate;
+      const channels = Math.min(2, Math.max(...decoded.map(item => item.numberOfChannels)));
+      const totalFrames = decoded.reduce((sum, item) => sum + Math.round(item.duration * sampleRate), 0);
+      const merged = audioContext.createBuffer(channels, totalFrames, sampleRate);
+      let offset = 0;
+      for (const part of decoded) {
+        const frames = Math.round(part.duration * sampleRate);
+        for (let channel = 0; channel < channels; channel++) {
+          const source = part.getChannelData(Math.min(channel, part.numberOfChannels - 1));
+          merged.getChannelData(channel).set(source.slice(0, frames), offset);
+        }
+        offset += frames;
+      }
+      const wav = encodeNarrationWav(merged);
+      const file = new File([wav], "dewasaai-dialog-anak-ibu.wav", {type:"audio/wav"});
       const transfer = new DataTransfer();
       transfer.items.add(file);
       audioInput.files = transfer.files;
-      status.textContent = "Audio narasi dari Tahap 5 berhasil masuk ke Studio Produksi. Klik Render Video untuk menyatukannya.";
+      status.textContent = "Audio dialog otomatis selesai: suara Anak dan Ibu sudah digabung sesuai urutan adegan.";
     } catch (error) {
       status.textContent = "Narasi sudah masuk, tetapi audio belum berhasil dibuat: " + (error.message || "Periksa koneksi atau kuota gratis.");
     } finally {
+      if (audioContext) await audioContext.close().catch(() => {});
       audioBusy = false;
       if (generateAudioBtn) generateAudioBtn.disabled = false;
     }
+  }
+  function encodeNarrationWav(buffer) {
+    const channels = buffer.numberOfChannels;
+    const frames = buffer.length;
+    const output = new ArrayBuffer(44 + frames * channels * 2);
+    const view = new DataView(output);
+    const write = (offset, value) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
+    write(0,"RIFF"); view.setUint32(4,36 + frames * channels * 2,true);
+    write(8,"WAVE"); write(12,"fmt "); view.setUint32(16,16,true);
+    view.setUint16(20,1,true); view.setUint16(22,channels,true);
+    view.setUint32(24,buffer.sampleRate,true); view.setUint32(28,buffer.sampleRate * channels * 2,true);
+    view.setUint16(32,channels * 2,true); view.setUint16(34,16,true);
+    write(36,"data"); view.setUint32(40,frames * channels * 2,true);
+    let offset = 44;
+    for (let frame = 0; frame < frames; frame++) for (let channel = 0; channel < channels; channel++) {
+      const sample = Math.max(-1,Math.min(1,buffer.getChannelData(channel)[frame]));
+      view.setInt16(offset,sample < 0 ? sample * 32768 : sample * 32767,true); offset += 2;
+    }
+    return output;
   }
   generateAudioBtn?.addEventListener("click", () => createProductionAudio()); 
   window.addEventListener("dewasaai:generate-production-audio", event => {
