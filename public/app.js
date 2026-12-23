@@ -1568,7 +1568,8 @@ videoCopyBtn.addEventListener("click", async () => {
   function updateSceneTitles() {
     [...scenesRoot.querySelectorAll(".production-scene")].forEach((card, index) => {
       const title = card.querySelector(".production-scene-heading b");
-      if (title) title.textContent = "Adegan " + (index + 1);
+      const scene = scenes.find(item => item.id === Number(card.dataset.sceneId));
+      if (title) title.textContent = "Adegan " + (index + 1) + (scene?.speaker && scene.speaker !== "Narator" ? " · " + scene.speaker : "");
     });
   }
 
