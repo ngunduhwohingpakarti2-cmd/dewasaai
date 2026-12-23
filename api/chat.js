@@ -76,10 +76,10 @@ export default async function handler(req, res) {
 
     let response;
     for (let attempt = 0; attempt < 2; attempt++) {
-      response = await fetch(\`${API_BASE_URL}/chat/completions\`, {
+      response = await fetch(`${API_BASE_URL}/chat/completions`, {
         method: "POST",
         headers: {
-          Authorization: \`Bearer \${API_KEY}\`,
+          Authorization: `Bearer ${API_KEY}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify(requestBody),
