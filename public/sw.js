@@ -1,4 +1,4 @@
-const CACHE = "dewasaai-v60";
+const CACHE = "dewasaai-v61";
 const ASSETS = ["/", "/style.css", "/app.js", "/scene-splitter.js", "/manifest.webmanifest", "/webgpu-test.js", "/local-model-download.js"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
