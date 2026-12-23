@@ -11,6 +11,8 @@ export default async function handler(req, res) {
   ).replace(/\/$/, "");
   // Respect the model already configured in Vercel; fall back to the current stable Flash model.
   const MODEL = process.env.MODEL || "gemini-3.8-flash";
+  // A lighter, generally available Gemini model is used only if the primary model is overloaded.
+  const FALLBACK_MODEL = process.env.FALLBACK_MODEL || "gemini-3.5-flash-lite";
 
   if (!API_KEY || !MODEL) {
     return res.status(503).json({
@@ -53,9 +55,9 @@ export default async function handler(req, res) {
       };
     });
 
-    // Keep answers responsive: cap output size and retry once only when the
-    // provider explicitly reports temporary overload. Never retry a timed-out
-    // request because the provider may still be processing it.
+    // Keep answers responsive: retry once on the primary model, then use a
+    // lighter Gemini model if Google explicitly reports temporary overload.
+    // Never retry timeouts because the provider may still be processing them.
     const upstreamHost = (() => { try { return new URL(API_BASE_URL).host; } catch { return "invalid-url"; } })();
     requestStartedAt = Date.now();
     console.info("[chat] request started", { model: MODEL, upstreamHost, messageCount: safeMessages.length });
@@ -75,7 +77,13 @@ export default async function handler(req, res) {
     };
 
     let response;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    let activeModel = MODEL;
+    const modelAttempts = upstreamHost === "generativelanguage.googleapis.com" && FALLBACK_MODEL !== MODEL
+      ? [MODEL, MODEL, FALLBACK_MODEL]
+      : [MODEL, MODEL];
+    for (let attempt = 0; attempt < modelAttempts.length; attempt++) {
+      activeModel = modelAttempts[attempt];
+      requestBody.model = activeModel;
       response = await fetch(`${API_BASE_URL}/chat/completions`, {
         method: "POST",
         headers: {
@@ -86,9 +94,10 @@ export default async function handler(req, res) {
         signal: AbortSignal.timeout(55000)
       });
       const retryable = [429, 500, 502, 503, 504].includes(response.status);
-      if (!retryable || attempt === 1) break;
-      console.warn("[chat] provider busy; retrying once", {
-        status: response.status, model: MODEL, upstreamHost,
+      if (!retryable || attempt === modelAttempts.length - 1) break;
+      const nextModel = modelAttempts[attempt + 1];
+      console.warn("[chat] provider busy; trying fallback", {
+        status: response.status, model: activeModel, nextModel, upstreamHost,
         elapsedMs: Date.now() - requestStartedAt
       });
       try { await response.body?.cancel(); } catch (_) {}
@@ -96,7 +105,7 @@ export default async function handler(req, res) {
     }
 
     if (!response.ok) {
-      console.error("[chat] upstream http error", { status: response.status, model: MODEL, upstreamHost, elapsedMs: Date.now() - requestStartedAt });
+      console.error("[chat] upstream http error", { status: response.status, model: activeModel, upstreamHost, elapsedMs: Date.now() - requestStartedAt });
       const rawBody = await response.text();
       let data = {};
       try { data = JSON.parse(rawBody); } catch (_) {}
@@ -119,7 +128,7 @@ export default async function handler(req, res) {
     res.setHeader("Connection", "keep-alive");
     res.setHeader("X-Accel-Buffering", "no");
 
-    console.info("[chat] upstream connected", { status: response.status, model: MODEL, upstreamHost, firstByteWaitMs: Date.now() - requestStartedAt });
+    console.info("[chat] upstream connected", { status: response.status, model: activeModel, upstreamHost, firstByteWaitMs: Date.now() - requestStartedAt });
     const reader = response.body.getReader();
     try {
       while (true) {
@@ -129,11 +138,11 @@ export default async function handler(req, res) {
       }
     } finally {
       res.end();
-      console.info("[chat] stream finished", { model: MODEL, upstreamHost, elapsedMs: Date.now() - requestStartedAt });
+      console.info("[chat] stream finished", { model: activeModel, upstreamHost, elapsedMs: Date.now() - requestStartedAt });
     }
 
   } catch (error) {
-    console.error("[chat] upstream request failed", { model: MODEL, elapsedMs: typeof requestStartedAt === "number" ? Date.now() - requestStartedAt : null, errorName: error?.name, errorMessage: error?.message });
+    console.error("[chat] upstream request failed", { model: activeModel || MODEL, elapsedMs: typeof requestStartedAt === "number" ? Date.now() - requestStartedAt : null, errorName: error?.name, errorMessage: error?.message });
     if (res.headersSent) {
       res.end();
       return;
