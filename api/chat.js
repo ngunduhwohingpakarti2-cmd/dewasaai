@@ -27,7 +27,7 @@ export default async function handler(req, res) {
       });
     }
 
-    const safeMessages = messages.slice(-8).map((m) => {
+    const safeMessages = messages.slice(-6).map((m) => {
       let content;
       if (Array.isArray(m.content)) {
         content = m.content.slice(0, 2).map((part) => {
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
     const requestBody = {
       model: MODEL,
       temperature: 0.6,
-      max_tokens: 900,
+      max_tokens: 750,
       messages: [
         {
           role: "system",
@@ -77,10 +77,10 @@ export default async function handler(req, res) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(20000)
+        signal: AbortSignal.timeout(16000)
       });
-      if (![429, 500, 502, 503, 504].includes(response.status) || attempt === 1) break;
-      await new Promise(resolve => setTimeout(resolve, 900));
+      if (![429, 502, 503, 504].includes(response.status) || attempt === 1) break;
+      await new Promise(resolve => setTimeout(resolve, 600));
     }
 
     const rawBody = await response.text();
