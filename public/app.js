@@ -1080,64 +1080,7 @@ document.querySelector("#newChat").addEventListener("click", () => {
   `;
 });
 
-document.querySelector("#deleteSavedMessagesMobile")?.addEventListener("click", () => document.querySelector("#deleteSavedMessages").click());
 
-document.querySelector("#deleteSelectedMessages")?.addEventListener("click", async () => {
-  const selected = [...messages.querySelectorAll(".bubble[data-history-index] input.message-select-checkbox:checked")]
-    .map(box => Number(box.closest(".bubble").dataset.historyIndex))
-    .filter(Number.isInteger);
-  if (!selected.length) return;
-  if (!window.confirm(`Hapus ${selected.length} pesan yang ditandai saja? Pesan lain akan tetap tersimpan.`)) return;
-  const button = document.querySelector("#deleteSelectedMessages");
-  button.disabled = true;
-  try {
-    const remove = new Set(selected);
-    history = history.filter((_, index) => !remove.has(index));
-    await saveChatHistory();
-    messages.replaceChildren();
-    history.forEach((item, index) => {
-      const content = Array.isArray(item.content)
-        ? (item.content.find(part => part?.type === "text")?.text || "Foto terlampir pada pesan sebelumnya.")
-        : String(item.content || "");
-      bubble(item.role === "assistant" ? "assistant" : "user", content, index);
-    });
-    updateSelectedDeleteButton();
-  } catch (error) {
-    alert("Pesan belum berhasil dihapus: " + (error.message || "Terjadi kesalahan."));
-  } finally {
-    updateSelectedDeleteButton();
-  }
-});
-messages.addEventListener("change", event => {
-  if (event.target.matches(".message-select-checkbox")) updateSelectedDeleteButton();
-});
-updateSelectedDeleteButton();
-
-document.querySelector("#deleteSavedMessages").addEventListener("click", async () => {
-  if (!history.length) {
-    alert("Tidak ada pesan percakapan yang tersimpan untuk dihapus.");
-    return;
-  }
-  const confirmed = window.confirm("Hapus seluruh pesan percakapan yang tersimpan di perangkat ini? Tindakan ini tidak dapat dibatalkan. Foto karakter dan hasil gambar tersimpan tidak akan dihapus.");
-  if (!confirmed) return;
-  const button = document.querySelector("#deleteSavedMessages");
-  button.disabled = true;
-  try {
-    await clearSavedChatHistory();
-    history = [];
-    messages.innerHTML = `
-      <div class="welcome">
-        <div class="welcome-icon">✦</div>
-        <h1>Riwayat pesan telah dihapus</h1>
-        <p>Pesan percakapan tersimpan sudah dihapus dari perangkat ini.</p>
-      </div>
-    `;
-  } catch (error) {
-    alert("Pesan belum berhasil dihapus: " + (error.message || "Terjadi kesalahan penyimpanan."));
-  } finally {
-    button.disabled = false;
-  }
-});
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
