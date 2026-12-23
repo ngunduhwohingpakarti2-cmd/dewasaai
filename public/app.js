@@ -391,7 +391,7 @@ async function send(text, retryExisting = false) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: history }),
-      signal: AbortSignal.timeout(50000)
+      signal: AbortSignal.timeout(40000)
     });
 
     const data = await response.json().catch(() => ({}));
