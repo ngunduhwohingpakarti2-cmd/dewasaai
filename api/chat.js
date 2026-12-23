@@ -55,6 +55,10 @@ export default async function handler(req, res) {
     // Keep answers responsive: cap output size and retry once only when the
     // provider explicitly reports temporary overload. Never retry a timed-out
     // request because the provider may still be processing it.
+    const upstreamHost = (() => { try { return new URL(API_BASE_URL).host; } catch { return "invalid-url"; } })();
+    const requestStartedAt = Date.now();
+    console.info("[chat] request started", { model: MODEL, upstreamHost, messageCount: safeMessages.length });
+
     const requestBody = {
       model: MODEL,
       temperature: 0.6,
@@ -76,10 +80,11 @@ export default async function handler(req, res) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify(requestBody),
-      signal: AbortSignal.timeout(30000)
+      signal: AbortSignal.timeout(55000)
     });
 
     if (!response.ok) {
+      console.error("[chat] upstream http error", { status: response.status, model: MODEL, upstreamHost, elapsedMs: Date.now() - requestStartedAt });
       const rawBody = await response.text();
       let data = {};
       try { data = JSON.parse(rawBody); } catch (_) {}
@@ -102,6 +107,7 @@ export default async function handler(req, res) {
     res.setHeader("Connection", "keep-alive");
     res.setHeader("X-Accel-Buffering", "no");
 
+    console.info("[chat] upstream connected", { status: response.status, model: MODEL, upstreamHost, firstByteWaitMs: Date.now() - requestStartedAt });
     const reader = response.body.getReader();
     try {
       while (true) {
@@ -111,9 +117,11 @@ export default async function handler(req, res) {
       }
     } finally {
       res.end();
+      console.info("[chat] stream finished", { model: MODEL, upstreamHost, elapsedMs: Date.now() - requestStartedAt });
     }
 
   } catch (error) {
+    console.error("[chat] upstream request failed", { model: MODEL, elapsedMs: typeof requestStartedAt === "number" ? Date.now() - requestStartedAt : null, errorName: error?.name, errorMessage: error?.message });
     if (res.headersSent) {
       res.end();
       return;
