@@ -1827,56 +1827,36 @@ videoCopyBtn.addEventListener("click", async () => {
     if (audioBusy) return;
     audioBusy = true;
     if (generateAudioBtn) generateAudioBtn.disabled = true;
-    status.textContent = "Mengenali pembicara dan membuat suara anak, ibu, serta narator secara terpisah…";
-    let audioContext;
+    status.textContent = "Membuat dialog AI dalam satu proses agar suara tiap karakter lebih menyatu…";
     try {
-      audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      const decoded = [];
-      for (let index = 0; index < segments.length; index++) {
-        const segment = segments[index];
-        const speaker = segment.speaker;
-        const voice = speaker === "Anak" ? "Puck" : speaker === "Ibu" ? "Kore" : speaker === "Ayah" ? "Charon" : (document.querySelector("#productionVoice")?.value || "Kore");
-        const response = await fetch("/api/tts", {
-          method: "POST",
-          headers: {"Content-Type":"application/json"},
-          body: JSON.stringify({text:segment.text,voice,style:speaker}),
-          signal: AbortSignal.timeout(100000)
-        });
-        if (!response.ok) {
-          const data = await response.json().catch(() => ({}));
-          throw new Error(data.error || "Layanan TTS tidak tersedia pada adegan " + (segment.index + 1) + ".");
-        }
-        const buffer = await response.arrayBuffer();
-        decoded.push(await audioContext.decodeAudioData(buffer.slice(0)));
-        status.textContent = "Membuat audio pembicara " + speaker.toLowerCase() + " (" + (index + 1) + "/" + segments.length + ")…";
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          segments: segments.map(({text, speaker}) => ({text, speaker})),
+          adultVoice: document.querySelector("#productionVoice")?.value || "Kore"
+        }),
+        signal: AbortSignal.timeout(150000)
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Layanan TTS tidak tersedia.");
       }
-      const sampleRate = decoded[0].sampleRate;
-      const channels = Math.min(2, Math.max(...decoded.map(item => item.numberOfChannels)));
-      const totalFrames = decoded.reduce((sum, item) => sum + Math.round(item.duration * sampleRate), 0);
-      const merged = audioContext.createBuffer(channels, totalFrames, sampleRate);
-      let offset = 0;
-      for (const part of decoded) {
-        const frames = Math.round(part.duration * sampleRate);
-        for (let channel = 0; channel < channels; channel++) {
-          const source = part.getChannelData(Math.min(channel, part.numberOfChannels - 1));
-          merged.getChannelData(channel).set(source.slice(0, frames), offset);
-        }
-        offset += frames;
-      }
-      const wav = encodeNarrationWav(merged);
-      const file = new File([wav], "dewasaai-dialog-anak-ibu.wav", {type:"audio/wav"});
+      const audioBlob = await response.blob();
+      if (!audioBlob.size || audioBlob.size < 1000) throw new Error("Audio yang diterima kosong atau tidak lengkap.");
+      const file = new File([audioBlob], "dewasaai-dialog-ai.wav", {type:"audio/wav"});
       const transfer = new DataTransfer();
       transfer.items.add(file);
       audioInput.files = transfer.files;
-      status.textContent = "Audio dialog otomatis selesai: suara Anak dan Ibu sudah digabung sesuai urutan adegan.";
+      status.textContent = "Audio AI selesai dibuat dalam satu proses dan siap digabung ke video. Periksa hasilnya sebelum render.";
     } catch (error) {
-      status.textContent = "Narasi sudah masuk, tetapi audio belum berhasil dibuat: " + (error.message || "Periksa koneksi atau kuota gratis.");
+      status.textContent = "Audio narasi belum berhasil dibuat: " + (error.message || "Periksa koneksi atau kuota Gemini TTS.");
     } finally {
-      if (audioContext) await audioContext.close().catch(() => {});
       audioBusy = false;
       if (generateAudioBtn) generateAudioBtn.disabled = false;
     }
   }
+
   function encodeNarrationWav(buffer) {
     const channels = buffer.numberOfChannels;
     const frames = buffer.length;
