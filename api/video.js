@@ -50,6 +50,16 @@ async function getCloudinaryVideo(jobId) {
   return { ...data, status: data.status, url: data.url || data.secure_url || null, provider: "cloudinary" };
 }
 
+function isChildSafetyBlock(status, data, message) {
+  const text = [message, data?.message, data?.error, data?.code, data?.error_code]
+    .map(value => typeof value === "string" ? value : "")
+    .join(" ")
+    .toLowerCase();
+  return status === 400 || status === 403 || status === 422
+    ? /child.?safety|child safety policy|minor safety|underage|csam|safety policy violation/.test(text)
+    : /child.?safety|child safety policy|minor safety|underage|csam|safety policy violation/.test(text);
+}
+
 async function readJson(response) {
   return response.json().catch(() => ({}));
 }
@@ -126,9 +136,16 @@ export default async function handler(req, res) {
       const data = await readJson(upstream);
       if (!upstream.ok) {
         const message = data.message || data.error?.message || data.error || "Penyedia menolak permintaan video.";
-        // Image-to-video rejection is not limited to queue errors. Invalid
-        // requests, temporary provider blocks, and model-side rejections should
-        // all attempt the configured second provider before returning failure.
+        // A child-safety block is a provider safety decision, not a transient
+        // outage. Never forward the same image/prompt to another provider.
+        if (mode === "keyframe" && isChildSafetyBlock(upstream.status, data, message)) {
+          return res.status(422).json({
+            error: "Permintaan dihentikan oleh kebijakan keselamatan anak penyedia AI. Tidak ada pengalihan ke penyedia lain. Gunakan foto dan gerakan yang jelas aman serta sesuai usia.",
+            code: "CHILD_SAFETY_BLOCKED",
+            fallback: "disabled_for_safety"
+          });
+        }
+        // Other provider errors may use the configured fallback.
         if (mode === "keyframe" && cloudinaryReady()) {
           try {
             const fallback = await createCloudinaryVideo(firstFrame, prompt, Number(seconds), aspectRatio);
