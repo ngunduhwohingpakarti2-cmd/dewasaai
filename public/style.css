@@ -36,8 +36,13 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 #prompt { flex: 1 1 220px; min-width: 0; min-height: 48px; max-height: 180px; resize: vertical; padding: 14px; border: 1px solid #40506a; border-radius: 12px; background: #1b293c; color: white; font: inherit; }
 .image-button { background: #087f8c; white-space: nowrap; }
 .content img { max-width: 100%; height: auto; }
+ .mobile-delete-button { display: none; }
+.mobile-header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mobile-delete-button { padding: 9px 10px; font-size: 12px; background: transparent; color: #e28b8b; border: 1px solid currentColor; }
+@media (min-width: 651px) { .mobile-delete-button { display: none; } }
 @media (max-width: 650px) {
   .sidebar { display: none; }
+  .mobile-header-row { display: flex; }
   .messages { padding: 15px; }
   .welcome { margin: 45px auto; }
   #chatForm { padding: 12px; }
