@@ -204,11 +204,11 @@ renderCharacter();
     history = await readChatHistory();
     if (history.length) {
       messages.replaceChildren();
-      for (const item of history) {
+      for (let index = 0; index < history.length; index++) {\n        const item = history[index];
         const content = Array.isArray(item.content)
           ? (item.content.find(part => part?.type === "text")?.text || "Foto terlampir pada pesan sebelumnya.")
           : String(item.content || "");
-        bubble(item.role === "assistant" ? "assistant" : "user", content, history.indexOf(item));
+        bubble(item.role === "assistant" ? "assistant" : "user", content, index);
       }
     }
   } catch (error) {
@@ -313,6 +313,44 @@ function updateSelectedDeleteButton() {
   button.disabled = count === 0;
   button.textContent = count ? `Hapus yang dipilih (${count})` : "Hapus yang dipilih";
 }
+
+messages.addEventListener("change", (event) => {
+  if (event.target?.classList?.contains("message-select-checkbox")) updateSelectedDeleteButton();
+});
+
+document.querySelector("#deleteSelectedMessages")?.addEventListener("click", async () => {
+  const selected = new Set(
+    [...messages.querySelectorAll(".message-select-checkbox:checked")]
+      .map(box => Number(box.closest(".bubble")?.dataset.historyIndex))
+      .filter(index => Number.isInteger(index) && index >= 0)
+  );
+  if (!selected.size) return;
+  const button = document.querySelector("#deleteSelectedMessages");
+  button.disabled = true;
+  try {
+    history = history.filter((_, index) => !selected.has(index));
+    await saveChatHistory();
+    messages.replaceChildren();
+    if (history.length) {
+      history.forEach((item, index) => {
+        const content = Array.isArray(item.content)
+          ? (item.content.find(part => part?.type === "text")?.text || "Foto terlampir pada pesan sebelumnya.")
+          : String(item.content || "");
+        bubble(item.role === "assistant" ? "assistant" : "user", content, index);
+      });
+    } else {
+      messages.innerHTML = '<div class="welcome"><div class="welcome-icon">✦</div><h1>Ada yang ingin kamu bahas?</h1><p>Mulai percakapan dengan DewasaAI.</p></div>';
+    }
+    updateSelectedDeleteButton();
+    const hint = document.querySelector("#deleteSelectedHint");
+    if (hint) hint.textContent = selected.size + " pesan berhasil dihapus.";
+  } catch (error) {
+    button.disabled = false;
+    const hint = document.querySelector("#deleteSelectedHint");
+    if (hint) hint.textContent = "Gagal menghapus pesan. Coba lagi.";
+    console.error("Penghapusan pesan gagal.", error);
+  }
+});
 
 function bubble(role, text, historyIndex = null) {
   const welcome = messages.querySelector(".welcome");
