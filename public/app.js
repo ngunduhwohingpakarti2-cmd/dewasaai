@@ -1449,9 +1449,11 @@ videoCopyBtn.addEventListener("click", async () => {
         motionStatus.textContent = (provider === "cloudinary" ? "Klip gerak AI Cloudinary selesai. " : "Klip gerak AI Agnes selesai. ") + "Pratinjau dan unduh klip di bawah ini.";
       } catch (error) {
         const message = String(error.message || "Periksa koneksi dan layanan Agnes.");
-        // Never present a camera-only Ken Burns effect as an AI body-animation result.
-        // Keep the source photo and timeline intact so the user can retry when the provider is available.
-        motionStatus.textContent = "Animasi tubuh AI gagal: " + message + ". Tidak dibuat video zoom pengganti. Coba lagi saat layanan AI tersedia.";
+        const safetyBlocked = /CHILD_SAFETY_BLOCKED|child.?safety|child safety policy|minor safety|underage/i.test(message);
+        // Safety blocks must never trigger another provider or a synthetic substitute.
+        motionStatus.textContent = safetyBlocked
+          ? "Permintaan dihentikan oleh filter keselamatan anak penyedia AI. Tidak dialihkan ke layanan lain. Periksa foto dan deskripsi gerakan; gunakan konten yang jelas aman dan sesuai usia."
+          : "Animasi tubuh AI gagal: " + message + ". Tidak dibuat video zoom pengganti. Coba lagi saat layanan AI tersedia.";
         item.motionElement = null;
         item.motionVideoUrl = null;
         motionPreview.pause();
