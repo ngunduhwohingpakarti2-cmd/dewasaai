@@ -204,7 +204,8 @@ renderCharacter();
     history = await readChatHistory();
     if (history.length) {
       messages.replaceChildren();
-      for (let index = 0; index < history.length; index++) {\n        const item = history[index];
+      for (let index = 0; index < history.length; index++) {
+        const item = history[index];
         const content = Array.isArray(item.content)
           ? (item.content.find(part => part?.type === "text")?.text || "Foto terlampir pada pesan sebelumnya.")
           : String(item.content || "");
