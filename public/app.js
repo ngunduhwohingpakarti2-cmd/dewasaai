@@ -385,23 +385,70 @@ async function send(text, retryExisting = false) {
 
     input.value = "";
     input.style.height = "auto";
-    waiting = bubble("assistant", "Sedang menghubungi AI…");
+    waiting = bubble("assistant", "Menghubungkan ke AI…");
 
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: history }),
-      signal: AbortSignal.timeout(40000)
+      signal: AbortSignal.timeout(60000)
     });
 
-    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
       throw new Error(data.error || `Server merespons dengan kode ${response.status}.`);
     }
-    if (!data.reply) throw new Error("AI belum mengirim jawaban.");
+    if (!response.body) throw new Error("Browser tidak mendukung aliran jawaban.");
 
-    waiting.textContent = data.reply;
-    history.push({ role: "assistant", content: data.reply });
+    waiting.textContent = "";
+    let accumulated = "";
+    let buffer = "";
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        try {
+          const packet = JSON.parse(payload);
+          const piece = packet.choices?.[0]?.delta?.content;
+          if (typeof piece === "string" && piece) {
+            accumulated += piece;
+            waiting.textContent = accumulated;
+            messages.scrollTop = messages.scrollHeight;
+          } else if (Array.isArray(piece)) {
+            const textPiece = piece.map(part => part?.text || "").join("");
+            if (textPiece) {
+              accumulated += textPiece;
+              waiting.textContent = accumulated;
+              messages.scrollTop = messages.scrollHeight;
+            }
+          }
+        } catch {}
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.startsWith("data:")) {
+      const payload = buffer.slice(5).trim();
+      if (payload && payload !== "[DONE]") {
+        try {
+          const packet = JSON.parse(payload);
+          const piece = packet.choices?.[0]?.delta?.content;
+          if (typeof piece === "string") accumulated += piece;
+        } catch {}
+      }
+    }
+    if (!accumulated.trim()) throw new Error("AI belum mengirim jawaban.");
+
+    waiting.textContent = accumulated;
+    history.push({ role: "assistant", content: accumulated });
     const replyBubble = waiting?.closest(".bubble");
     if (replyBubble) addMessageSelection(replyBubble, history.length - 1);
     void saveChatHistory();
@@ -415,7 +462,8 @@ async function send(text, retryExisting = false) {
       ? "Permintaan terlalu lama. Coba kirim lagi."
       : "Gagal mengirim: " + (error.message || "Periksa koneksi internet.");
     if (waiting) {
-      waiting.textContent = message;
+      if (!waiting.textContent.trim()) waiting.textContent = message;
+      else waiting.textContent += "\n\n" + message;
       if (message.startsWith("Gagal mengirim:") || message.includes("Permintaan terlalu lama")) {
         const retryButton = document.createElement("button");
         retryButton.type = "button";
