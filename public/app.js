@@ -348,9 +348,9 @@ async function send(text, retryExisting = false) {
   updateButtons();
 
   let waiting = null;
+  const visibleMessage = message || "Tolong lihat dan jelaskan foto ini.";
   try {
     const photoToSend = attachedChatPhoto;
-    const visibleMessage = message || "Tolong lihat dan jelaskan foto ini.";
     const userContent = photoToSend ? [
       { type: "text", text: visibleMessage },
       { type: "image_url", image_url: { url: "data:" + photoToSend.mimeType + ";base64," + photoToSend.base64 } }
