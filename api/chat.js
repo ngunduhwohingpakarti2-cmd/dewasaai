@@ -114,10 +114,14 @@ export default async function handler(req, res) {
     }
 
   } catch (error) {
+    if (res.headersSent) {
+      res.end();
+      return;
+    }
     const timedOut = error?.name === "TimeoutError" || /timed? ?out|timeout|aborted/i.test(error?.message || "");
     return res.status(timedOut ? 504 : 500).json({
       error: timedOut
-        ? "AI tidak merespons dalam 20 detik (timeout). Pesan Anda belum mendapat jawaban. Tunggu sebentar lalu kirim ulang."
+        ? "AI tidak merespons dalam 30 detik. Coba kirim ulang."
         : (error.message || "Permintaan tidak dapat diproses.")
     });
   }
