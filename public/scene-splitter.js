@@ -109,12 +109,32 @@
         listen.textContent = "▶ Dengarkan narasi";
         listen.addEventListener("click", () => {
           if (!("speechSynthesis" in window)) { status.textContent = "Suara perangkat tidak didukung browser."; return; }
-          window.speechSynthesis.cancel();
+          const synth = window.speechSynthesis;
+          synth.cancel();
+          const voices = synth.getVoices();
+          const idVoices = voices.filter(voice => /^id([-_]|$)/i.test(voice.lang));
+          const femaleHints = /female|woman|indonesia.*( perempuan|female)|google.*indonesia/i;
+          const preferred = scene.speaker === "Ibu"
+            ? idVoices.find(voice => femaleHints.test(voice.name))
+            : idVoices.find(voice => /google|natural|enhanced/i.test(voice.name)) || idVoices[0];
           const utterance = new SpeechSynthesisUtterance(scene.narration);
           utterance.lang = "id-ID";
-          utterance.pitch = scene.speaker === "Anak" ? 1.35 : scene.speaker === "Ibu" ? 0.96 : 1;
-          utterance.rate = scene.speaker === "Anak" ? 1.08 : 0.96;
-          window.speechSynthesis.speak(utterance);
+          if (preferred) utterance.voice = preferred;
+          utterance.volume = 1;
+          // Keep pitch changes subtle: extreme pitch/rate sounds robotic.
+          if (scene.speaker === "Anak") {
+            utterance.pitch = 1.12;
+            utterance.rate = 0.98;
+          } else if (scene.speaker === "Ibu") {
+            utterance.pitch = 1.02;
+            utterance.rate = 0.94;
+          } else {
+            utterance.pitch = 1;
+            utterance.rate = 0.96;
+          }
+          utterance.onstart = () => { status.textContent = "Memutar suara " + scene.speaker + (preferred ? " · " + preferred.name : " · suara bawaan perangkat"); };
+          utterance.onerror = () => { status.textContent = "Suara gagal diputar. Periksa mesin Text-to-Speech dan bahasa Indonesia di pengaturan perangkat."; };
+          synth.speak(utterance);
         });
         const send = document.createElement("button");
         send.type = "button";
