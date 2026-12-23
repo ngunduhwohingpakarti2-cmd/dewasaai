@@ -160,7 +160,7 @@
         <label class="studio-field">Tempel naskah video<textarea id="sceneScript" rows="5" maxlength="8000" placeholder="Tempel naskah dan storyboard dari Studio Video Pendek di sini..."></textarea></label>
         <div class="ai-scene-actions"><button id="splitScriptBtn" type="button">✦ Pecah Naskah Menjadi Adegan</button><span id="aiSceneStatus" class="creator-status" aria-live="polite">Pemecahan naskah dan narasi adegan dibuat langsung di browser; gambar dipilih dari perangkat.</span></div>
         <div id="aiSceneList" class="ai-scene-list"></div>
-        <div class="production-note">Pratinjau suara memakai text-to-speech perangkat. Pilih suara wanita atau laki-laki di Studio Produksi Video; pilihan yang sama digunakan untuk seluruh narasi. Ketersediaan audio mengikuti kuota gratis Gemini. Gambar dipilih dari perangkat.</div>
+        <div class="production-note">Pembicara dikenali otomatis dari label Anak:, Ibu:, Ayah:, atau Narator: pada naskah. Suara Anak dan Ibu dibuat terpisah lalu digabung otomatis ke audio video. Ketersediaan audio mengikuti kuota gratis Gemini. Gambar dipilih dari perangkat.</div>
       </section>
 
       <section class="production-studio" aria-label="Studio Produksi Video">
@@ -169,7 +169,7 @@
         <div class="production-toolbar">
           <button id="addSceneBtn" type="button">＋ Tambah Adegan</button>
           <div class="production-audio">
-            <label class="studio-field production-voice-picker"><strong>🎙️ PILIH SUARA NARASI — WANITA / LAKI-LAKI</strong><select id="productionVoice" aria-label="Pilih suara narasi"><optgroup label="Suara wanita"><option value="Kore" selected>Kore — tegas dan jelas</option><option value="Aoede">Aoede — ringan</option><option value="Leda">Leda — muda</option><option value="Gacrux">Gacrux — dewasa</option><option value="Sulafat">Sulafat — hangat</option></optgroup><optgroup label="Suara laki-laki"><option value="Puck">Puck — ceria</option><option value="Charon">Charon — informatif</option><option value="Orus">Orus — tegas</option><option value="Achird">Achird — ramah</option><option value="Algieba">Algieba — halus</option><option value="Fenrir">Fenrir — energik</option></optgroup></select></label>
+            <label class="studio-field production-voice-picker"><strong>🎙️ SUARA NARATOR (opsional)</strong><select id="productionVoice" aria-label="Pilih suara narasi"><optgroup label="Suara wanita"><option value="Kore" selected>Kore — tegas dan jelas</option><option value="Aoede">Aoede — ringan</option><option value="Leda">Leda — muda</option><option value="Gacrux">Gacrux — dewasa</option><option value="Sulafat">Sulafat — hangat</option></optgroup><optgroup label="Suara laki-laki"><option value="Puck">Puck — ceria</option><option value="Charon">Charon — informatif</option><option value="Orus">Orus — tegas</option><option value="Achird">Achird — ramah</option><option value="Algieba">Algieba — halus</option><option value="Fenrir">Fenrir — energik</option></optgroup></select></label>
             <button id="generateNarrationBtn" type="button">✦ Buat Audio Narasi Gratis</button>
             <label class="studio-field">Narasi / audio manual (opsional)<input id="productionAudio" type="file" accept="audio/*"></label>
           </div>
