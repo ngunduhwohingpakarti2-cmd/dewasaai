@@ -139,6 +139,19 @@ async function readChatHistory() {
     });
   } finally { db.close(); }
 }
+
+async function clearSavedChatHistory() {
+  const db = await openCharacterDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("chat", "readwrite");
+      tx.objectStore("chat").delete("primary");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Gagal menghapus pesan tersimpan."));
+      tx.onabort = () => reject(tx.error || new Error("Penghapusan pesan dibatalkan."));
+    });
+  } finally { db.close(); }
+}
 async function deleteCharacterRecord() {
   const db = await openCharacterDb();
   try {
@@ -1041,6 +1054,32 @@ document.querySelector("#newChat").addEventListener("click", () => {
       <p>Mulai percakapan baru dengan DewasaAI.</p>
     </div>
   `;
+});
+
+document.querySelector("#deleteSavedMessages").addEventListener("click", async () => {
+  if (!history.length) {
+    alert("Tidak ada pesan percakapan yang tersimpan untuk dihapus.");
+    return;
+  }
+  const confirmed = window.confirm("Hapus seluruh pesan percakapan yang tersimpan di perangkat ini? Tindakan ini tidak dapat dibatalkan. Foto karakter dan hasil gambar tersimpan tidak akan dihapus.");
+  if (!confirmed) return;
+  const button = document.querySelector("#deleteSavedMessages");
+  button.disabled = true;
+  try {
+    await clearSavedChatHistory();
+    history = [];
+    messages.innerHTML = `
+      <div class="welcome">
+        <div class="welcome-icon">✦</div>
+        <h1>Riwayat pesan telah dihapus</h1>
+        <p>Pesan percakapan tersimpan sudah dihapus dari perangkat ini.</p>
+      </div>
+    `;
+  } catch (error) {
+    alert("Pesan belum berhasil dihapus: " + (error.message || "Terjadi kesalahan penyimpanan."));
+  } finally {
+    button.disabled = false;
+  }
 });
 
 if ("serviceWorker" in navigator) {
