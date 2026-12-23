@@ -32,7 +32,6 @@
         <div><b>DewasaAI</b><small>Asisten AI dewasa</small></div>
       </div>
       <button id="newChat" class="new-chat">＋ Percakapan baru</button>
-      <button id="deleteSavedMessages" class="new-chat" type="button" style="margin-top:8px;background:transparent;color:#c45b5b;border:1px solid currentColor">Hapus pesan tersimpan</button>
       <div class="side-note">
         <span class="dot"></span>
         <span id="sideStatus">Memeriksa koneksi AI…</span>
@@ -45,7 +44,7 @@
 
     <main>
       <header>
-        <div class="mobile-header-row"><div><b>DewasaAI</b><div id="status">Memeriksa koneksi AI…</div></div><button id="deleteSavedMessagesMobile" type="button" class="mobile-delete-button">Hapus pesan tersimpan</button></div><div class="puter-connect"><button id="connectPuter" type="button">Hubungkan Puter</button><span id="puterStatus" aria-live="polite">Puter belum dihubungkan</span></div></div>
+        <div class="mobile-header-row"><div><b>DewasaAI</b><div id="status">Memeriksa koneksi AI…</div></div><button id="deleteSelectedMessages" type="button" class="mobile-delete-button" disabled>Hapus yang dipilih</button></div><div class="puter-connect"><button id="connectPuter" type="button">Hubungkan Puter</button><span id="puterStatus" aria-live="polite">Puter belum dihubungkan</span></div></div>
       </header>
       <section class="character-panel" aria-label="Karakter Saya">
         <div class="character-heading"><b>✦ Karakter Saya</b><small>Simpan foto referensi untuk digunakan pada adegan berikutnya.</small></div>
@@ -258,7 +257,7 @@
   <script src="https://js.puter.com/v2/"></script>
   <script src="/creator-package.js?v=20261215-fix8" defer></script>
   <script src="/scene-splitter.js?v=20261223-ai-preview12" defer></script>
-  <script src="/app.js?v=20261223-mobile-delete2" defer></script>
+  <script src="/app.js?v=20261223-selective-delete1" defer></script>
   <script src="/webgpu-test.js?v=20261215-test1" defer></script>
   <script src="/local-model-download.js?v=20261215-localmodel1" defer></script>
 </body>
