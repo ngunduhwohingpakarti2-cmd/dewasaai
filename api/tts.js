@@ -11,6 +11,14 @@ export default async function handler(req, res) {
   const text = String(req.body?.text || "").trim();
   const allowedVoices = new Set(["Achernar","Achird","Algenib","Algieba","Alnilam","Aoede","Autonoe","Callirrhoe","Charon","Despina","Enceladus","Erinome","Fenrir","Gacrux","Iapetus","Kore","Laomedeia","Leda","Orus","Puck","Pulcherrima","Rasalgethi","Sadachbia","Sadaltager","Schedar","Sulafat","Umbriel","Vindemiatrix","Zephyr","Zubenelgenubi"]);
   const voice = String(req.body?.voice || "Kore");
+  const style = String(req.body?.style || "Narator");
+  const delivery = style === "Anak"
+    ? "Gunakan karakter suara anak kecil, polos, ceria, artikulasi ringan dan tempo sedikit lebih cepat; tetap jelas dan alami."
+    : style === "Ibu"
+      ? "Gunakan karakter suara ibu dewasa, wanita matang, lembut, hangat, penuh perhatian, dan tempo sedang."
+      : style === "Ayah"
+        ? "Gunakan karakter suara ayah dewasa, pria matang, tenang, hangat, dan tempo sedang."
+        : "Gunakan suara narator yang jelas, natural, dan tempo sedang.";
   if (!allowedVoices.has(voice)) return res.status(400).json({ error: "Pilihan suara tidak dikenal." });
   if (!text) return res.status(400).json({ error: "Teks narasi masih kosong." });
   if (text.length > 6000) return res.status(413).json({ error: "Narasi maksimal 6.000 karakter. Bagi menjadi beberapa bagian." });
@@ -20,7 +28,7 @@ export default async function handler(req, res) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: "Bacakan narasi berikut dalam bahasa Indonesia dengan suara natural, jelas, hangat, dan tempo sedang. Jangan menambahkan kata atau komentar di luar teks.\n\n" + text }] }],
+        contents: [{ parts: [{ text: "Bacakan narasi berikut dalam bahasa Indonesia. " + delivery + " Jangan menambahkan kata atau komentar di luar teks.\n\n" + text }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
           speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
