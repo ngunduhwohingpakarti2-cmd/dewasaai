@@ -18,6 +18,7 @@ export default async function handler(req, res) {
     });
   }
 
+  let requestStartedAt = null;
   try {
     const messages = req.body?.messages;
 
@@ -56,7 +57,7 @@ export default async function handler(req, res) {
     // provider explicitly reports temporary overload. Never retry a timed-out
     // request because the provider may still be processing it.
     const upstreamHost = (() => { try { return new URL(API_BASE_URL).host; } catch { return "invalid-url"; } })();
-    const requestStartedAt = Date.now();
+    requestStartedAt = Date.now();
     console.info("[chat] request started", { model: MODEL, upstreamHost, messageCount: safeMessages.length });
 
     const requestBody = {
@@ -129,7 +130,7 @@ export default async function handler(req, res) {
     const timedOut = error?.name === "TimeoutError" || /timed? ?out|timeout|aborted/i.test(error?.message || "");
     return res.status(timedOut ? 504 : 500).json({
       error: timedOut
-        ? "AI tidak merespons dalam 30 detik. Coba kirim ulang."
+        ? "Penyedia AI tidak merespons dalam 55 detik. Koneksi ke server berhasil, tetapi layanan AI belum membalas. Coba lagi sebentar."
         : (error.message || "Permintaan tidak dapat diproses.")
     });
   }
