@@ -43,11 +43,6 @@
         else current.text = candidate;
       }
       if (current) groups.push(current);
-      while (groups.length > 8) {
-        const last = groups.pop();
-        if (groups[groups.length - 1].speaker === last.speaker) groups[groups.length - 1].text += " " + last.text;
-        else groups[groups.length - 1] = last;
-      }
       return groups.filter(item => item.text);
     };
 
