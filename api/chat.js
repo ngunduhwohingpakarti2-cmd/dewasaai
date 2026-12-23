@@ -12,7 +12,9 @@ export default async function handler(req, res) {
   // Respect the model already configured in Vercel; fall back to the current stable Flash model.
   const MODEL = process.env.MODEL || "gemini-3.8-flash";
   // A lighter, generally available Gemini model is used only if the primary model is overloaded.
-  const FALLBACK_MODEL = process.env.FALLBACK_MODEL || "gemini-3.5-flash-lite";
+  const configuredFallback = process.env.FALLBACK_MODEL || "gemini-3.5-flash-lite";
+  // Never let a duplicated Vercel env value disable fallback to a distinct model.
+  const FALLBACK_MODEL = configuredFallback === MODEL ? "gemini-3.5-flash-lite" : configuredFallback;
 
   if (!API_KEY || !MODEL) {
     return res.status(503).json({
