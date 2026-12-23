@@ -107,34 +107,58 @@
         const listen = document.createElement("button");
         listen.type = "button";
         listen.textContent = "▶ Dengarkan narasi";
-        listen.addEventListener("click", () => {
-          if (!("speechSynthesis" in window)) { status.textContent = "Suara perangkat tidak didukung browser."; return; }
-          const synth = window.speechSynthesis;
-          synth.cancel();
-          const voices = synth.getVoices();
-          const idVoices = voices.filter(voice => /^id([-_]|$)/i.test(voice.lang));
-          const femaleHints = /female|woman|indonesia.*( perempuan|female)|google.*indonesia/i;
-          const preferred = scene.speaker === "Ibu"
-            ? idVoices.find(voice => femaleHints.test(voice.name))
-            : idVoices.find(voice => /google|natural|enhanced/i.test(voice.name)) || idVoices[0];
-          const utterance = new SpeechSynthesisUtterance(scene.narration);
-          utterance.lang = "id-ID";
-          if (preferred) utterance.voice = preferred;
-          utterance.volume = 1;
-          // Keep pitch changes subtle: extreme pitch/rate sounds robotic.
-          if (scene.speaker === "Anak") {
-            utterance.pitch = 1.12;
-            utterance.rate = 0.98;
-          } else if (scene.speaker === "Ibu") {
-            utterance.pitch = 1.02;
-            utterance.rate = 0.94;
-          } else {
-            utterance.pitch = 1;
-            utterance.rate = 0.96;
+        listen.addEventListener("click", async () => {
+          const narrationText = String(scene.narration || "").trim();
+          if (!narrationText) { status.textContent = "Narasi adegan ini masih kosong."; return; }
+          if (listen.dataset.loading === "true") return;
+          if (window.dewasaaiPreviewAudio) {
+            window.dewasaaiPreviewAudio.pause();
+            window.dewasaaiPreviewAudio = null;
           }
-          utterance.onstart = () => { status.textContent = "Memutar suara " + scene.speaker + (preferred ? " · " + preferred.name : " · suara bawaan perangkat"); };
-          utterance.onerror = () => { status.textContent = "Suara gagal diputar. Periksa mesin Text-to-Speech dan bahasa Indonesia di pengaturan perangkat."; };
-          synth.speak(utterance);
+          listen.dataset.loading = "true";
+          listen.disabled = true;
+          listen.textContent = "⏳ Membuat suara AI…";
+          status.textContent = "Membuat suara AI " + scene.speaker + "…";
+          let previewUrl = "";
+          try {
+            const response = await fetch("/api/tts", {
+              method: "POST",
+              headers: {"Content-Type":"application/json"},
+              body: JSON.stringify({
+                segments: [{text:narrationText, speaker:scene.speaker}],
+                adultVoice: "Kore"
+              }),
+              signal: AbortSignal.timeout(150000)
+            });
+            if (!response.ok) {
+              const data = await response.json().catch(() => ({}));
+              throw new Error(data.error || "Layanan TTS AI belum tersedia.");
+            }
+            const audioBlob = await response.blob();
+            if (!audioBlob.size) throw new Error("Audio AI kosong.");
+            previewUrl = URL.createObjectURL(audioBlob);
+            const player = new Audio(previewUrl);
+            window.dewasaaiPreviewAudio = player;
+            player.onended = () => {
+              URL.revokeObjectURL(previewUrl);
+              if (window.dewasaaiPreviewAudio === player) window.dewasaaiPreviewAudio = null;
+              status.textContent = "Pratinjau suara AI " + scene.speaker + " selesai.";
+            };
+            player.onerror = () => {
+              URL.revokeObjectURL(previewUrl);
+              if (window.dewasaaiPreviewAudio === player) window.dewasaaiPreviewAudio = null;
+              status.textContent = "Audio AI berhasil dibuat, tetapi gagal diputar oleh browser.";
+            };
+            await player.play();
+            status.textContent = "Memutar suara AI " + scene.speaker + ".";
+          } catch (error) {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            status.textContent = "Pratinjau TTS AI gagal: " + (error.message || "Periksa koneksi atau kuota Gemini TTS.");
+          } finally {
+            listen.dataset.loading = "false";
+            listen.disabled = false;
+            listen.textContent = "▶ Dengarkan narasi (AI)";
+          }
         });
         const send = document.createElement("button");
         send.type = "button";
