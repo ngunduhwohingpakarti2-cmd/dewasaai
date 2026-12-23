@@ -59,6 +59,7 @@ export default async function handler(req, res) {
       model: MODEL,
       temperature: 0.6,
       max_tokens: 750,
+      stream: true,
       messages: [
         {
           role: "system",
@@ -68,38 +69,49 @@ export default async function handler(req, res) {
       ]
     };
 
-    let response;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      response = await fetch(`${API_BASE_URL}/chat/completions`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(16000)
-      });
-      if (![429, 502, 503, 504].includes(response.status) || attempt === 1) break;
-      await new Promise(resolve => setTimeout(resolve, 600));
-    }
-
-    const rawBody = await response.text();
-    let data = {};
-    try { data = JSON.parse(rawBody); } catch (_) {}
+    const response = await fetch(`${API_BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(30000)
+    });
 
     if (!response.ok) {
+      const rawBody = await response.text();
+      let data = {};
+      try { data = JSON.parse(rawBody); } catch (_) {}
       const detail = data.error?.message || data.message || rawBody.slice(0, 500);
       const upstreamStatus = [429, 500, 502, 503, 504].includes(response.status) ? 503 : 502;
       return res.status(upstreamStatus).json({
         error: [429, 500, 502, 503, 504].includes(response.status)
-          ? "Layanan AI sedang sibuk setelah dicoba ulang otomatis. Pesan Anda tetap ada; coba lagi sebentar."
+          ? "Layanan AI sedang sibuk. Pesan Anda tetap ada; coba lagi sebentar."
           : `Penyedia AI HTTP ${response.status}: ${detail || "Permintaan ditolak."}`
       });
     }
 
-    return res.status(200).json({
-      reply: data.choices?.[0]?.message?.content || "Maaf, belum ada jawaban."
-    });
+    if (!response.body) {
+      return res.status(502).json({ error: "Penyedia AI tidak mengirim aliran jawaban." });
+    }
+
+    res.status(200);
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+
+    const reader = response.body.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) res.write(Buffer.from(value));
+      }
+    } finally {
+      res.end();
+    }
 
   } catch (error) {
     const timedOut = error?.name === "TimeoutError" || /timed? ?out|timeout|aborted/i.test(error?.message || "");
