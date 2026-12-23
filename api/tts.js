@@ -66,7 +66,6 @@ export default async function handler(req, res) {
         generationConfig: {
           responseModalities: ["AUDIO"],
           speechConfig,
-          responseFormat: [{audio:{mimeType:"AUDIO_WAV",sampleRate:24000}}]
         }
       }),
       signal: AbortSignal.timeout(120000)
