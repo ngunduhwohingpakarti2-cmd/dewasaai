@@ -138,19 +138,25 @@
             if (!audioBlob.size) throw new Error("Audio AI kosong.");
             previewUrl = URL.createObjectURL(audioBlob);
             const player = new Audio(previewUrl);
+            player.controls = true;
+            player.preload = "auto";
+            player.setAttribute("aria-label", "Putar suara narasi AI " + scene.speaker);
+            player.style.width = "100%";
+            player.style.marginTop = "8px";
             window.dewasaaiPreviewAudio = player;
+            actions.append(player);
             player.onended = () => {
-              URL.revokeObjectURL(previewUrl);
-              if (window.dewasaaiPreviewAudio === player) window.dewasaaiPreviewAudio = null;
-              status.textContent = "Pratinjau suara AI " + scene.speaker + " selesai.";
+              status.textContent = "Pratinjau suara AI " + scene.speaker + " selesai. Tekan putar pada kontrol audio untuk mendengarkan lagi.";
             };
             player.onerror = () => {
-              URL.revokeObjectURL(previewUrl);
-              if (window.dewasaaiPreviewAudio === player) window.dewasaaiPreviewAudio = null;
-              status.textContent = "Audio AI berhasil dibuat, tetapi gagal diputar oleh browser.";
+              status.textContent = "Audio AI berhasil dibuat, tetapi browser gagal membaca file audio.";
             };
-            await player.play();
-            status.textContent = "Memutar suara AI " + scene.speaker + ".";
+            try {
+              await player.play();
+              status.textContent = "Memutar suara AI " + scene.speaker + ". Kontrol audio tersedia di bawah tombol.";
+            } catch (playError) {
+              status.textContent = "Audio AI sudah dibuat. Tekan tombol ▶ pada pemutar audio di bawah untuk mulai mendengarkan.";
+            }
           } catch (error) {
             if (previewUrl) URL.revokeObjectURL(previewUrl);
             status.textContent = "Pratinjau TTS AI gagal: " + (error.message || "Periksa koneksi atau kuota Gemini TTS.");
