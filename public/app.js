@@ -1056,6 +1056,8 @@ document.querySelector("#newChat").addEventListener("click", () => {
   `;
 });
 
+document.querySelector("#deleteSavedMessagesMobile")?.addEventListener("click", () => document.querySelector("#deleteSavedMessages").click());
+
 document.querySelector("#deleteSavedMessages").addEventListener("click", async () => {
   if (!history.length) {
     alert("Tidak ada pesan percakapan yang tersimpan untuk dihapus.");
