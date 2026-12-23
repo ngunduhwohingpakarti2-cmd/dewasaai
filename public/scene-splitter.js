@@ -106,7 +106,12 @@
         actions.className = "ai-scene-card-actions";
         const listen = document.createElement("button");
         listen.type = "button";
-        listen.textContent = "▶ Dengarkan narasi";
+        listen.textContent = "▶ Dengarkan narasi AI";
+        const listenFeedback = document.createElement("small");
+        listenFeedback.className = "creator-status";
+        listenFeedback.setAttribute("role", "status");
+        listenFeedback.setAttribute("aria-live", "polite");
+        listenFeedback.textContent = "Siap membuat audio AI.";
         listen.addEventListener("click", async () => {
           const narrationText = String(scene.narration || "").trim();
           if (!narrationText) { status.textContent = "Narasi adegan ini masih kosong."; return; }
@@ -118,7 +123,8 @@
           listen.dataset.loading = "true";
           listen.disabled = true;
           listen.textContent = "⏳ Membuat suara AI…";
-          status.textContent = "Membuat suara AI " + scene.speaker + "…";
+          listenFeedback.textContent = "Menghubungi layanan suara AI…";
+          status.textContent = "Menghubungi layanan suara AI…";
           let previewUrl = "";
           try {
             const response = await fetch("/api/tts", {
@@ -132,10 +138,11 @@
             });
             if (!response.ok) {
               const data = await response.json().catch(() => ({}));
-              throw new Error(data.error || "Layanan TTS AI belum tersedia.");
+              throw new Error("HTTP " + response.status + ": " + (data.error || "Layanan TTS AI belum tersedia."));
             }
             const audioBlob = await response.blob();
             if (!audioBlob.size) throw new Error("Audio AI kosong.");
+            if (!String(audioBlob.type).includes("audio")) throw new Error("Server tidak mengirim format audio. Tipe respons: " + (audioBlob.type || "tidak diketahui"));
             previewUrl = URL.createObjectURL(audioBlob);
             const player = new Audio(previewUrl);
             player.controls = true;
@@ -146,20 +153,25 @@
             window.dewasaaiPreviewAudio = player;
             actions.append(player);
             player.onended = () => {
-              status.textContent = "Pratinjau suara AI " + scene.speaker + " selesai. Tekan putar pada kontrol audio untuk mendengarkan lagi.";
+              listenFeedback.textContent = "Audio selesai diputar.";
+              status.textContent = "Pratinjau suara AI " + scene.speaker + " selesai.";
             };
             player.onerror = () => {
-              status.textContent = "Audio AI berhasil dibuat, tetapi browser gagal membaca file audio.";
+              listenFeedback.textContent = "Audio dibuat, tetapi browser gagal membacanya.";
+              status.textContent = listenFeedback.textContent;
             };
             try {
               await player.play();
-              status.textContent = "Memutar suara AI " + scene.speaker + ". Kontrol audio tersedia di bawah tombol.";
+              listenFeedback.textContent = "Audio AI sedang diputar.";
+              status.textContent = listenFeedback.textContent;
             } catch (playError) {
-              status.textContent = "Audio AI sudah dibuat. Tekan tombol ▶ pada pemutar audio di bawah untuk mulai mendengarkan.";
+              listenFeedback.textContent = "Audio AI sudah dibuat. Tekan ▶ pada pemutar audio di bawah.";
+              status.textContent = listenFeedback.textContent;
             }
           } catch (error) {
             if (previewUrl) URL.revokeObjectURL(previewUrl);
-            status.textContent = "Pratinjau TTS AI gagal: " + (error.message || "Periksa koneksi atau kuota Gemini TTS.");
+            listenFeedback.textContent = "GAGAL: " + (error.message || "Periksa koneksi atau kuota Gemini TTS.");
+            status.textContent = listenFeedback.textContent;
           } finally {
             listen.dataset.loading = "false";
             listen.disabled = false;
@@ -190,7 +202,7 @@
           status.textContent = "Adegan " + (index + 1) + " dikirim ke timeline Studio Produksi.";
         });
         uploadLabel.append(upload);
-        actions.append(listen, send);
+        actions.append(listen, listenFeedback, send);
         card.append(heading, narrationLabel, promptLabel, uploadLabel, actions, image);
         list.append(card);
         const transfer = {draftId:scene.draftId,caption:scene.caption,narration:scene.narration,seconds:scene.seconds,speaker:scene.speaker};
