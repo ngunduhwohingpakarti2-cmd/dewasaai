@@ -1734,12 +1734,22 @@ videoCopyBtn.addEventListener("click", async () => {
           reader.onerror = () => reject(new Error("Foto tidak dapat dibaca."));
           reader.readAsDataURL(item.file);
         });
-        const prompt = [
+        const sceneText = String(item.narration || item.caption || "");
+        const childCartoonScene = /upil|ipil|anak|balita|kembar|usia\\s*5|lima\\s*tahun|child|kids|toddler/i.test(sceneText);
+        const prompt = childCartoonScene ? [
+          "Create a gentle, wholesome image-to-video animation of clearly fictional, stylized 3D cartoon child characters, not real people.",
+          "The characters are cheerful kindergarten-age cartoon siblings in fully covering, modest pajamas, in a safe, tidy bedroom on a sunny morning.",
+          "Family-friendly educational scene only: waking up, sitting upright on the bed, smiling, speaking gently, and reciting a morning prayer respectfully.",
+          "Keep all characters fully clothed throughout. No changing clothes, no exposed body, no suggestive poses, no adult themes, no danger, no distress, and no physical contact beyond ordinary sibling interaction.",
+          "Use simple natural cartoon motion: blinking, a small yawn, gentle head movement, sitting calmly, and friendly hand gestures. Keep the camera steady.",
+          "Dialogue for lip-sync and context: " + sceneText,
+          "Preserve the supplied cartoon character design and colors. No realism, no scene cuts, no extra people, no text overlays."
+        ].join(" ") : [
           "Animate the person in the supplied reference image into a natural realistic video.",
           "Preserve the same adult person's identity, face, hairstyle, clothing, and studio background.",
           "Natural human motion: subtle breathing, blinking, gentle head movement, expressive but restrained hand gestures that match the spoken narration.",
           "Keep the camera mostly steady, anatomically correct hands, realistic body movement.",
-          "Narration/dialogue for this scene: " + String(item.narration || item.caption || "A friendly presenter speaks naturally to the camera."),
+          "Narration/dialogue for this scene: " + sceneText,
           "No scene cuts, no identity changes, no extra people, no text overlays."
         ].join(" ");
         const create = await fetch("/api/video", {
