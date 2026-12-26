@@ -1453,10 +1453,140 @@ videoCopyBtn.addEventListener("click", async () => {
   const audioInput = document.querySelector("#productionAudio");
   const generateAudioBtn = document.querySelector("#generateNarrationBtn");
   const ratioSelect = document.querySelector("#productionRatio");
+  const startRecordBtn = document.querySelector("#startVoiceRecordBtn");
+  const stopRecordBtn = document.querySelector("#stopVoiceRecordBtn");
+  const clearRecordBtn = document.querySelector("#clearVoiceRecordBtn");
+  const recordTimer = document.querySelector("#voiceRecordTimer");
+  const recordStatus = document.querySelector("#voiceRecordStatus");
+  const recordPreview = document.querySelector("#voiceRecordPreview");
+  let voiceRecorder = null;
+  let voiceStream = null;
+  let voiceChunks = [];
+  let voiceStartedAt = 0;
+  let voiceTimerInterval = null;
+  let voicePreviewUrl = null;
   let scenes = [];
   let sceneCounter = 0;
   let outputUrl = null;
   let rendering = false;
+
+  const formatRecordTime = seconds => String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+  function stopVoiceTimer() {
+    if (voiceTimerInterval) clearInterval(voiceTimerInterval);
+    voiceTimerInterval = null;
+  }
+  function releaseVoiceStream() {
+    if (voiceStream) voiceStream.getTracks().forEach(track => track.stop());
+    voiceStream = null;
+  }
+  startRecordBtn?.addEventListener("click", async () => {
+    if (voiceRecorder && voiceRecorder.state === "recording") return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      recordStatus.textContent = "Browser ini tidak mendukung rekam mikrofon. Gunakan Chrome terbaru atau unggah file audio.";
+      return;
+    }
+    startRecordBtn.disabled = true;
+    recordStatus.textContent = "Meminta izin mikrofon…";
+    try {
+      voiceStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const formats = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
+      const mimeType = formats.find(type => MediaRecorder.isTypeSupported(type)) || "";
+      voiceRecorder = new MediaRecorder(voiceStream, mimeType ? { mimeType } : undefined);
+      voiceChunks = [];
+      voiceRecorder.addEventListener("dataavailable", event => {
+        if (event.data && event.data.size) voiceChunks.push(event.data);
+      });
+      voiceRecorder.addEventListener("error", event => {
+        stopVoiceTimer();
+        releaseVoiceStream();
+        startRecordBtn.disabled = false;
+        stopRecordBtn.disabled = true;
+        recordStatus.textContent = "Perekaman gagal: " + (event.error?.message || "kesalahan mikrofon.");
+      });
+      voiceRecorder.addEventListener("stop", () => {
+        stopVoiceTimer();
+        releaseVoiceStream();
+        const type = voiceRecorder.mimeType || mimeType || "audio/webm";
+        const blob = new Blob(voiceChunks, { type });
+        if (!blob.size) {
+          recordStatus.textContent = "Rekaman kosong. Periksa mikrofon lalu coba lagi.";
+          startRecordBtn.disabled = false;
+          stopRecordBtn.disabled = true;
+          return;
+        }
+        const extension = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
+        const file = new File([blob], "dewasaai-rekaman-narasi." + extension, { type });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        audioInput.files = transfer.files;
+        if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+        voicePreviewUrl = URL.createObjectURL(blob);
+        recordPreview.src = voicePreviewUrl;
+        recordPreview.hidden = false;
+        clearRecordBtn.hidden = false;
+        startRecordBtn.disabled = false;
+        stopRecordBtn.disabled = true;
+        recordStatus.textContent = "Rekaman siap dan akan digabung ke video saat render (" + Math.max(1, Math.round(blob.size / 1024) ) + " KB).";
+        status.textContent = "Audio rekaman manual siap digunakan pada render video.";
+      }, { once: true });
+      voiceStartedAt = Date.now();
+      recordTimer.textContent = "00:00";
+      voiceRecorder.start(250);
+      stopRecordBtn.disabled = false;
+      clearRecordBtn.hidden = true;
+      recordPreview.hidden = true;
+      recordStatus.textContent = "Sedang merekam… Bicara dengan jelas, lalu tekan Hentikan.";
+      voiceTimerInterval = setInterval(() => {
+        const seconds = Math.floor((Date.now() - voiceStartedAt) / 1000);
+        recordTimer.textContent = formatRecordTime(seconds);
+        if (seconds >= 300 && voiceRecorder?.state === "recording") {
+          recordStatus.textContent = "Batas rekaman 5 menit tercapai. Menyimpan rekaman…";
+          voiceRecorder.stop();
+        }
+      }, 500);
+    } catch (error) {
+      releaseVoiceStream();
+      startRecordBtn.disabled = false;
+      stopRecordBtn.disabled = true;
+      const message = error.name === "NotAllowedError" || error.name === "PermissionDeniedError"
+        ? "Izin mikrofon ditolak. Izinkan akses mikrofon pada browser, lalu coba lagi."
+        : error.name === "NotFoundError" ? "Mikrofon tidak ditemukan pada perangkat."
+        : (error.message || "Mikrofon tidak dapat diakses.");
+      recordStatus.textContent = "Tidak dapat mulai merekam: " + message;
+    }
+  });
+  stopRecordBtn?.addEventListener("click", () => {
+    if (voiceRecorder?.state === "recording") {
+      stopRecordBtn.disabled = true;
+      recordStatus.textContent = "Menyimpan rekaman…";
+      voiceRecorder.stop();
+    }
+  });
+  clearRecordBtn?.addEventListener("click", () => {
+    if (voiceRecorder?.state === "recording") voiceRecorder.stop();
+    audioInput.value = "";
+    recordPreview.pause();
+    recordPreview.removeAttribute("src");
+    recordPreview.load();
+    recordPreview.hidden = true;
+    if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+    voicePreviewUrl = null;
+    voiceChunks = [];
+    recordTimer.textContent = "00:00";
+    clearRecordBtn.hidden = true;
+    recordStatus.textContent = "Rekaman dihapus. Anda dapat merekam ulang atau mengunggah file audio.";
+    status.textContent = "Audio manual dihapus.";
+  });
+  audioInput?.addEventListener("change", () => {
+    if (!audioInput.files?.[0]) return;
+    recordStatus.textContent = "File audio dipilih: " + audioInput.files[0].name;
+    clearRecordBtn.hidden = false;
+  });
+  window.addEventListener("beforeunload", () => {
+    stopVoiceTimer();
+    releaseVoiceStream();
+    if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+  });
 
   const automaticClipSeconds = value => {
     const length = String(value || "").trim().length || 60;
