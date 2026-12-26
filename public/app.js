@@ -1735,7 +1735,7 @@ videoCopyBtn.addEventListener("click", async () => {
           reader.readAsDataURL(item.file);
         });
         const sceneText = String(item.narration || item.caption || "");
-        const childCartoonScene = /upil|ipil|anak|balita|kembar|usia\\s*5|lima\\s*tahun|child|kids|toddler/i.test(sceneText);
+        const childCartoonScene = /upil|ipil|anak|balita|kembar|usia\s*5|lima\s*tahun|child|kids|toddler/i.test(sceneText);
         const prompt = childCartoonScene ? [
           "Create a gentle, wholesome image-to-video animation of clearly fictional, stylized 3D cartoon child characters, not real people.",
           "The characters are cheerful kindergarten-age cartoon siblings in fully covering, modest pajamas, in a safe, tidy bedroom on a sunny morning.",
