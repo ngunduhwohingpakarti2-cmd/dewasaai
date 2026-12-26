@@ -20,6 +20,8 @@ const chatPhotoBtn = document.querySelector("#chatPhotoBtn");
 const chatPhotoFile = document.querySelector("#chatPhotoFile");
 const chatPhotoStatus = document.querySelector("#chatPhotoStatus");
 const chatPhotoPreview = document.querySelector("#chatPhotoPreview");
+const chatVoiceBtn = document.querySelector("#chatVoiceBtn");
+const chatVoiceStatus = document.querySelector("#chatVoiceStatus");
 const characterFile = document.querySelector("#characterFile");
 const characterName = document.querySelector("#characterName");
 const saveCharacterBtn = document.querySelector("#saveCharacterBtn");
@@ -40,6 +42,71 @@ let attachedChatPhoto = null;
 let lastImageMimeType = "image/jpeg";
 let pendingCharacter = null;
 let savedCharacter = null;
+
+let chatRecognition = null;
+let chatRecognitionActive = false;
+if (chatVoiceBtn) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    chatVoiceBtn.disabled = true;
+    chatVoiceStatus.textContent = "Dikte suara tidak didukung browser ini. Gunakan Chrome terbaru atau ketik pesan.";
+    chatVoiceBtn.title = "Browser tidak mendukung Web Speech API.";
+  } else {
+    chatRecognition = new SpeechRecognition();
+    chatRecognition.lang = "id-ID";
+    chatRecognition.continuous = true;
+    chatRecognition.interimResults = true;
+    let finalTranscript = "";
+    chatRecognition.onstart = () => {
+      chatRecognitionActive = true;
+      chatVoiceBtn.textContent = "■ Hentikan Dikte";
+      chatVoiceBtn.setAttribute("aria-pressed", "true");
+      chatVoiceStatus.textContent = "Mendengarkan… Tekan Hentikan Dikte setelah selesai berbicara.";
+    };
+    chatRecognition.onresult = event => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const text = event.results[i][0]?.transcript || "";
+        if (event.results[i].isFinal) finalTranscript += text + " ";
+        else interim += text;
+      }
+      const combined = (finalTranscript + interim).trim();
+      if (combined) {
+        const prefix = input.value.trim();
+        input.value = prefix ? prefix + (prefix.endsWith(" ") ? "" : " ") + combined : combined;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        // Keep the editable textarea in sync without duplicating interim words.
+        if (interim) input.value = (prefix ? prefix + " " : "") + finalTranscript + interim;
+      }
+    };
+    chatRecognition.onerror = event => {
+      chatVoiceStatus.textContent = event.error === "not-allowed"
+        ? "Izin mikrofon ditolak. Izinkan akses mikrofon pada browser."
+        : event.error === "no-speech" ? "Suara belum terdeteksi. Coba bicara lebih dekat ke mikrofon."
+        : "Dikte suara bermasalah (" + event.error + "). Anda tetap bisa mengetik pesan.";
+    };
+    chatRecognition.onend = () => {
+      chatRecognitionActive = false;
+      chatVoiceBtn.textContent = "🎙️ Mulai Dikte Suara";
+      chatVoiceBtn.setAttribute("aria-pressed", "false");
+      if (!chatVoiceStatus.textContent.startsWith("Izin mikrofon") && !chatVoiceStatus.textContent.startsWith("Dikte suara bermasalah")) {
+        chatVoiceStatus.textContent = input.value.trim() ? "Hasil dikte masuk ke kolom pesan. Periksa/edit lalu tekan Kirim." : "Dikte selesai. Belum ada teks yang dikenali.";
+      }
+    };
+    chatVoiceBtn.addEventListener("click", () => {
+      if (chatRecognitionActive) {
+        chatRecognition.stop();
+        return;
+      }
+      finalTranscript = "";
+      try {
+        chatRecognition.start();
+      } catch (error) {
+        chatVoiceStatus.textContent = "Tidak dapat memulai dikte: " + (error.message || "coba lagi.");
+      }
+    });
+  }
+}
 
 const CHARACTER_DB_NAME = "dewasaai-local-data";
 const CHARACTER_STORE_NAME = "characters";
