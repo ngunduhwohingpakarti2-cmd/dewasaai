@@ -100,6 +100,18 @@ async function saveLatestImageRecord(record) {
     });
   } finally { db.close(); }
 }
+async function deleteLatestImageRecord() {
+  const db = await openCharacterDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(CHARACTER_STORE_NAME, "readwrite");
+      tx.objectStore(CHARACTER_STORE_NAME).delete("latest-result");
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Gagal menghapus hasil gambar."));
+      tx.onabort = () => reject(tx.error || new Error("Penghapusan hasil gambar dibatalkan."));
+    });
+  } finally { db.close(); }
+}
 async function readLatestImageRecord() {
   const db = await openCharacterDb();
   try {
@@ -223,6 +235,8 @@ renderCharacter();
       lastImageBase64 = latestImage.base64;
       lastImageMimeType = latestImage.mimeType || "image/jpeg";
       const restoredBox = bubble("assistant", "Hasil gambar terakhir dipulihkan dari penyimpanan perangkat.");
+      restoredBox.closest(".bubble").dataset.restoredLatestImage = "true";
+      addRestoredImageSelection(restoredBox.closest(".bubble"));
       const restoredResult = document.createElement("img");
       restoredResult.src = "data:" + lastImageMimeType + ";base64," + lastImageBase64;
       restoredResult.alt = "Hasil gambar terakhir yang dipulihkan";
@@ -309,6 +323,17 @@ function addMessageSelection(wrap, historyIndex) {
   wrap.append(label);
 }
 
+function addRestoredImageSelection(wrap) {
+  const label = document.createElement("label");
+  label.className = "message-select";
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.className = "message-select-checkbox";
+  checkbox.dataset.latestImage = "true";
+  checkbox.setAttribute("aria-label", "Pilih hasil gambar pulihan untuk dihapus");
+  label.append(checkbox, document.createTextNode("Pilih"));
+  wrap.append(label);
+}
 function updateSelectedDeleteButton() {
   const button = document.querySelector("#deleteSelectedMessages");
   if (!button) return;
@@ -322,12 +347,14 @@ messages.addEventListener("change", (event) => {
 });
 
 document.querySelector("#deleteSelectedMessages")?.addEventListener("click", async () => {
+  const checkedBoxes = [...messages.querySelectorAll(".message-select-checkbox:checked")];
   const selected = new Set(
-    [...messages.querySelectorAll(".message-select-checkbox:checked")]
+    checkedBoxes.filter(box => !box.dataset.latestImage)
       .map(box => Number(box.closest(".bubble")?.dataset.historyIndex))
       .filter(index => Number.isInteger(index) && index >= 0)
   );
-  if (!selected.size) return;
+  const deleteLatestImage = checkedBoxes.some(box => box.dataset.latestImage === "true");
+  if (!selected.size && !deleteLatestImage) return;
   const button = document.querySelector("#deleteSelectedMessages");
   button.disabled = true;
   const previousHistory = history;
@@ -337,6 +364,12 @@ document.querySelector("#deleteSelectedMessages")?.addEventListener("click", asy
     if (!saved) {
       history = previousHistory;
       throw new Error("Riwayat tidak berhasil disimpan ke perangkat.");
+    }
+    if (deleteLatestImage) {
+      await deleteLatestImageRecord();
+      lastImageBase64 = null;
+      const restoredBubble = messages.querySelector('.bubble[data-restored-latest-image="true"]');
+      restoredBubble?.remove();
     }
     messages.replaceChildren();
     if (history.length) {
