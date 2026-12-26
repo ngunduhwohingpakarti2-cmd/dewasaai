@@ -57,6 +57,7 @@ if (chatVoiceBtn) {
     chatRecognition.continuous = true;
     chatRecognition.interimResults = true;
     let finalTranscript = "";
+    let baseText = "";
     chatRecognition.onstart = () => {
       chatRecognitionActive = true;
       chatVoiceBtn.textContent = "■ Hentikan Dikte";
@@ -70,13 +71,10 @@ if (chatVoiceBtn) {
         if (event.results[i].isFinal) finalTranscript += text + " ";
         else interim += text;
       }
-      const combined = (finalTranscript + interim).trim();
-      if (combined) {
-        const prefix = input.value.trim();
-        input.value = prefix ? prefix + (prefix.endsWith(" ") ? "" : " ") + combined : combined;
+      const combined = (baseText ? baseText + " " : "") + finalTranscript + interim;
+      if (combined.trim()) {
+        input.value = combined;
         input.dispatchEvent(new Event("input", { bubbles: true }));
-        // Keep the editable textarea in sync without duplicating interim words.
-        if (interim) input.value = (prefix ? prefix + " " : "") + finalTranscript + interim;
       }
     };
     chatRecognition.onerror = event => {
@@ -99,6 +97,7 @@ if (chatVoiceBtn) {
         return;
       }
       finalTranscript = "";
+      baseText = input.value.trim();
       try {
         chatRecognition.start();
       } catch (error) {
