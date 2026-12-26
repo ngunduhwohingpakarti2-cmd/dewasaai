@@ -124,8 +124,10 @@ async function saveChatHistory() {
         tx.onabort = () => reject(tx.error || new Error("Penyimpanan riwayat dibatalkan."));
       });
     } finally { db.close(); }
+    return true;
   } catch (error) {
     console.warn("Riwayat chat belum dapat disimpan di perangkat.", error);
+    return false;
   }
 }
 async function readChatHistory() {
@@ -328,9 +330,14 @@ document.querySelector("#deleteSelectedMessages")?.addEventListener("click", asy
   if (!selected.size) return;
   const button = document.querySelector("#deleteSelectedMessages");
   button.disabled = true;
+  const previousHistory = history;
   try {
     history = history.filter((_, index) => !selected.has(index));
-    await saveChatHistory();
+    const saved = await saveChatHistory();
+    if (!saved) {
+      history = previousHistory;
+      throw new Error("Riwayat tidak berhasil disimpan ke perangkat.");
+    }
     messages.replaceChildren();
     if (history.length) {
       history.forEach((item, index) => {
@@ -346,9 +353,9 @@ document.querySelector("#deleteSelectedMessages")?.addEventListener("click", asy
     const hint = document.querySelector("#deleteSelectedHint");
     if (hint) hint.textContent = selected.size + " pesan berhasil dihapus.";
   } catch (error) {
-    button.disabled = false;
+    updateSelectedDeleteButton();
     const hint = document.querySelector("#deleteSelectedHint");
-    if (hint) hint.textContent = "Gagal menghapus pesan. Coba lagi.";
+    if (hint) hint.textContent = "Gagal menyimpan penghapusan. Pesan dipulihkan; coba lagi.";
     console.error("Penghapusan pesan gagal.", error);
   }
 });
