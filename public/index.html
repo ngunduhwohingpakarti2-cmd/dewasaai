@@ -172,7 +172,19 @@
           <div class="production-audio">
             <label class="studio-field production-voice-picker"><strong>🎙️ SUARA NARATOR (opsional)</strong><select id="productionVoice" aria-label="Pilih suara narasi"><optgroup label="Suara wanita"><option value="Kore" selected>Kore — tegas dan jelas</option><option value="Aoede">Aoede — ringan</option><option value="Leda">Leda — muda</option><option value="Gacrux">Gacrux — dewasa</option><option value="Sulafat">Sulafat — hangat</option></optgroup><optgroup label="Suara laki-laki"><option value="Puck">Puck — ceria</option><option value="Charon">Charon — informatif</option><option value="Orus">Orus — tegas</option><option value="Achird">Achird — ramah</option><option value="Algieba">Algieba — halus</option><option value="Fenrir">Fenrir — energik</option></optgroup></select></label>
             <button id="generateNarrationBtn" type="button">✦ Buat Audio Narasi AI</button><small class="image-note">Menggunakan kuota Gemini TTS pada server. Jika kuota habis, proses berhenti dan tidak otomatis beralih ke layanan berbayar.</small>
-            <label class="studio-field">Narasi / audio manual (opsional)<input id="productionAudio" type="file" accept="audio/*"></label>
+            <div class="production-recorder" aria-label="Perekam suara manual">
+              <strong>🎙️ Rekam Suara Manual</strong>
+              <small>Rekam narasi langsung dari mikrofon perangkat. Audio tetap di perangkat dan otomatis dipakai saat render video.</small>
+              <div class="production-recorder-actions">
+                <button id="startVoiceRecordBtn" type="button">● Mulai Rekam</button>
+                <button id="stopVoiceRecordBtn" type="button" disabled>■ Hentikan</button>
+                <button id="clearVoiceRecordBtn" type="button" hidden>Hapus Rekaman</button>
+                <span id="voiceRecordTimer" role="timer">00:00</span>
+              </div>
+              <div id="voiceRecordStatus" class="creator-status" aria-live="polite">Belum ada rekaman.</div>
+              <audio id="voiceRecordPreview" controls hidden></audio>
+            </div>
+            <label class="studio-field">Atau unggah narasi / audio manual<input id="productionAudio" type="file" accept="audio/*"></label>
           </div>
           <label class="studio-field production-ratio">Format<select id="productionRatio"><option value="vertical">Vertikal 9:16</option><option value="square">Kotak 1:1</option><option value="landscape">Lanskap 16:9</option></select></label>
         </div>
