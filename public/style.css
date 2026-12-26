@@ -206,3 +206,10 @@ header { padding: 18px 24px; border-bottom: 1px solid #29374b; }
 #clearVoiceRecordBtn { background:#573c55; }
 #voiceRecordTimer { font-variant-numeric:tabular-nums; font-weight:700; letter-spacing:1px; }
 #voiceRecordPreview { width:100%; max-width:420px; }
+
+
+.chat-voice-input { display:flex; align-items:center; flex-wrap:wrap; gap:9px; margin:8px 0; }
+#chatVoiceBtn { padding:9px 12px; border:1px solid #8b5cf6; border-radius:9px; background:#342653; color:#fff; font-size:12px; }
+#chatVoiceBtn[aria-pressed="true"] { background:#a83248; border-color:#e87979; }
+#chatVoiceBtn:disabled { opacity:.55; }
+#chatVoiceStatus { color:#aebbd0; font-size:11px; line-height:1.4; }
