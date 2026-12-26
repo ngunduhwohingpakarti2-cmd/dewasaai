@@ -239,6 +239,10 @@
           <span id="chatPhotoStatus" aria-live="polite">Pilih foto JPG/PNG/WebP · maks. 10 MB</span>
         </div>
         <div id="chatPhotoPreview" class="chat-photo-preview" hidden></div>
+        <div class="chat-voice-input">
+          <button id="chatVoiceBtn" type="button" aria-pressed="false">🎙️ Mulai Dikte Suara</button>
+          <span id="chatVoiceStatus" aria-live="polite">Ucapkan pesan; hasil teks bisa diedit sebelum dikirim.</span>
+        </div>
         <button id="sendBtn" type="button" onclick="if(window.dewasaaiSendMessage){window.dewasaaiSendMessage();}else{alert('Aplikasi belum siap. Muat ulang halaman.');}">Kirim</button>
         <label class="studio-field">Mesin gambar<select id="imageProvider"><option value="agnes">Agnes (mesin lama)</option><option value="openai" disabled>OpenAI Image (perlu OPENAI_API_KEY)</option></select></label>
         <button id="imageBtn" type="button" class="image-button">✦ Buat Gambar via Agnes</button>
