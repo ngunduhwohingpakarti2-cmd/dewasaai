@@ -1,0 +1,38 @@
+.companion-studio{margin:14px 18px 0;padding:16px;border:1px solid #46516d;border-radius:16px;background:linear-gradient(145deg,#1b2940,#151e30);color:#f5f7fb}
+.companion-studio .studio-title{align-items:center}
+.companion-studio .studio-title small{display:block;margin-top:5px;color:#b8c4d8;font-size:12px;line-height:1.5}
+.companion-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}
+.companion-screen{position:relative;min-height:330px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #53617c;border-radius:15px;background:radial-gradient(ellipse at center,#293953 0%,#101827 78%);isolation:isolate}
+.companion-avatar-wrap{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:330px;padding:14px}
+.companion-avatar{display:block;max-width:100%;width:auto;height:auto;max-height:420px;object-fit:contain;border-radius:13px;box-shadow:0 14px 45px #0008;transition:transform .55s ease,filter .55s ease}
+.companion-avatar[hidden]{display:none}
+.companion-screen[data-state="speaking"] .companion-avatar{animation:companion-presence 2.8s ease-in-out infinite;filter:brightness(1.04)}
+.companion-orbit{position:absolute;inset:auto auto 17px 50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:8px 12px;border:1px solid #ffffff35;border-radius:30px;background:#101827cc;backdrop-filter:blur(8px)}
+.companion-orbit i{display:block;width:4px;height:8px;border-radius:5px;background:#b7a1ff;animation:companion-wave .9s ease-in-out infinite}
+.companion-orbit i:nth-child(2){animation-delay:.12s}.companion-orbit i:nth-child(3){animation-delay:.24s}.companion-orbit i:nth-child(4){animation-delay:.36s}.companion-orbit i:nth-child(5){animation-delay:.48s}
+.companion-screen:not([data-state="speaking"]) .companion-orbit i{animation-play-state:paused;opacity:.45}
+.companion-nameplate{position:absolute;top:12px;left:12px;max-width:75%;padding:7px 11px;border-radius:9px;background:#101827d9;color:#fff;font-size:12px;font-weight:700}
+.companion-camera-preview{position:absolute;right:12px;bottom:12px;width:108px;max-height:145px;aspect-ratio:3/4;object-fit:cover;border:2px solid #fff;border-radius:12px;background:#080d16;box-shadow:0 8px 25px #0009}
+.companion-camera-preview[hidden]{display:none}
+.companion-controls{display:flex;flex-wrap:wrap;gap:9px}
+.companion-controls button{flex:1 1 170px;min-height:46px}
+#companionCallBtn{background:#16856d}
+#companionCallBtn.is-active{background:#a83248}
+#companionCameraBtn{background:#344258}
+.companion-status{min-height:20px;color:#c5cfdd;font-size:12px;line-height:1.5}
+.companion-studio[data-state="listening"] .companion-status{color:#91e4c3}
+.companion-studio[data-state="speaking"] .companion-status{color:#c4b5fd}
+.companion-studio[data-state="error"] .companion-status{color:#ffb4b4}
+.companion-transcript{display:flex;flex-direction:column;gap:8px;max-height:210px;overflow:auto;padding:10px;border:1px solid #344258;border-radius:10px;background:#101827}
+.companion-line{display:grid;gap:3px;padding:8px 10px;border-radius:9px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.companion-line b{color:#c4b5fd;font-size:11px}
+.companion-line.user{background:#26364e;align-self:flex-end;max-width:92%}
+.companion-line.assistant{background:#243b3a;align-self:flex-start;max-width:92%}
+.companion-text-form{display:flex;gap:8px}
+.companion-text-form input{flex:1;min-width:0;padding:12px;border:1px solid #40506a;border-radius:10px;background:#101827;color:#fff;font:inherit}
+.companion-text-form button{padding:10px 15px}
+.companion-note{color:#aebbd0;font-size:11px;line-height:1.5}
+@keyframes companion-presence{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
+@keyframes companion-wave{0%,100%{height:6px}50%{height:18px}}
+@media(max-width:650px){.companion-studio{margin:10px 12px 0;padding:13px}.companion-screen,.companion-avatar-wrap{min-height:300px}.companion-avatar{max-height:360px}.companion-camera-preview{width:84px}.companion-text-form{flex-direction:column}.companion-text-form button{width:100%}}
+@media(prefers-reduced-motion:reduce){.companion-avatar,.companion-orbit i{animation:none!important;transition:none!important}}
