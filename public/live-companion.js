@@ -160,10 +160,13 @@
       const prompt = [
         "Create a high-quality realistic image-to-video animation from the supplied reference image.",
         "The subject is a fictional adult woman character. Preserve her exact identity, facial features, hairstyle, clothing, and original visual style from the reference image.",
-        "Animate natural human behavior: soft breathing, realistic blinking, tiny eye movements, subtle head turns, a gentle natural smile, slight shoulder movement, and restrained conversational facial expressions.",
+        "Create a full-length, head-to-toe view of the same adult woman, with her entire hairstyle, head, torso, both arms, both legs, and both feet visible inside the vertical frame.",
+        "If the reference is a close-up or cropped portrait, smoothly and gently pull the camera back and extend the scene downward to reveal a plausible complete standing body; do not keep the shot locked to the face. Keep the face and identity recognizable.",
+        "Preserve the clothing style and colors visible in the reference, and complete the outfit in a modest, coherent way. Keep body proportions realistic, with anatomically correct hands, legs, and feet.",
+        "Animate natural human behavior across the full body: soft breathing, realistic blinking, tiny eye movements, subtle head turns, a gentle natural smile, relaxed arm movement, a small weight shift, and natural posture.",
         "She faces the camera as if warmly talking to a friend on a video call. Include subtle natural mouth movement as if speaking silently, but do not add captions, text, other people, scene cuts, or new objects.",
-        "Keep the camera steady, motion smooth and anatomically plausible. Preserve the original background and composition. No face morphing, no identity drift, no exaggerated movement, no sexualized posing.",
-        "Produce a seamless-feeling short portrait clip with natural human motion."
+        "Use a steady vertical full-body camera composition with enough space above the hair and below both feet. Motion must be smooth and anatomically plausible. No face morphing, no identity drift, no extra limbs, no missing feet, no exaggerated movement, no sexualized posing.",
+        "Produce a seamless-feeling short portrait clip with the whole person visible from hair to feet."
       ].join(" ");
       const response = await fetch("/api/video", {
         method: "POST",
