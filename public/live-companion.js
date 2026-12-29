@@ -190,7 +190,7 @@
     const persona = "Kamu adalah teman ngobrol virtual yang hangat dan santun bernama " +
       (character && character.name ? character.name : "Karakter Saya") +
       ". Kamu adalah karakter fiktif dewasa. Balas dalam bahasa Indonesia sehari-hari, natural, ringkas, empatik, dan ajukan satu pertanyaan lanjutan bila sesuai. Jangan mengaku sebagai manusia sungguhan atau menyatakan bisa melihat/mendengar di luar input yang diberikan.";
-    const prior = conversation.slice(-10);
+    const prior = conversation.slice(-4);
     const outgoing = [{ role: "user", content: persona }, ...prior, { role: "user", content: userText }];
     const response = await fetch("/api/chat", {
       method: "POST",
