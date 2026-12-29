@@ -20,6 +20,11 @@ async function createCloudinaryVideo(firstFrame, prompt, seconds, aspectRatio) {
   const folder = "dewasaai-inputs";
   const signatureParams = "folder=" + folder + "&public_id=" + publicId + "&timestamp=" + timestamp;
   const signature = crypto.createHash("sha1").update(signatureParams + process.env.CLOUDINARY_API_SECRET).digest("hex");
+  // Cloudinary Image-to-Video accepts prompts up to 1,000 characters.
+  // Keep the fallback request within that provider limit even when the
+  // primary Agnes prompt is longer.
+  const cloudinaryPrompt = String(prompt || "").replace(/\\s+/g, " ").trim().slice(0, 1000);
+  if (cloudinaryPrompt.length < 8) throw new Error("Instruksi animasi terlalu pendek untuk Cloudinary.");
   const form = new FormData();
   form.append("file", new Blob([bytes], { type: mime }), "reference." + (mime.split("/")[1] || "jpg"));
   form.append("api_key", process.env.CLOUDINARY_API_KEY);
@@ -34,7 +39,7 @@ async function createCloudinaryVideo(firstFrame, prompt, seconds, aspectRatio) {
   const response = await fetch("https://api.cloudinary.com/v2/video/" + encodeURIComponent(process.env.CLOUDINARY_CLOUD_NAME) + "/image_to_video/generate", {
     method: "POST",
     headers: { "Authorization": cloudinaryAuth(), "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, image_asset_id: uploaded.asset_id, duration, aspect_ratio: aspectRatio === "16:9" ? "16:9" : "9:16", resolution: "720p", generate_audio: false, enhance_prompt: true })
+    body: JSON.stringify({ prompt: cloudinaryPrompt, image_asset_id: uploaded.asset_id, duration, aspect_ratio: aspectRatio === "16:9" ? "16:9" : "9:16", resolution: "720p", generate_audio: false, enhance_prompt: true })
   });
   const job = await readJson(response);
   const jobData = job.data || job;
