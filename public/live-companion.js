@@ -8,6 +8,7 @@
   const avatar = $("#companionAvatar");
   const nameNode = $("#companionName");
   const status = $("#companionStatus");
+  const screen = $(".companion-screen");
   const callButton = $("#companionCallBtn");
   const cameraButton = $("#companionCameraBtn");
   const cameraPreview = $("#companionCameraPreview");
@@ -99,6 +100,7 @@
   function showStatus(message, mode) {
     status.textContent = message;
     root.dataset.state = mode || "idle";
+    if (screen) screen.dataset.state = mode || "idle";
   }
 
   function setCharacter(record) {
@@ -189,7 +191,7 @@
       (character && character.name ? character.name : "Karakter Saya") +
       ". Kamu adalah karakter fiktif dewasa. Balas dalam bahasa Indonesia sehari-hari, natural, ringkas, empatik, dan ajukan satu pertanyaan lanjutan bila sesuai. Jangan mengaku sebagai manusia sungguhan atau menyatakan bisa melihat/mendengar di luar input yang diberikan.";
     const prior = conversation.slice(-10);
-    const outgoing = prior.concat([{ role: "user", content: (conversation.length ? "" : persona + "\n\n") + userText }]);
+    const outgoing = [{ role: "user", content: persona }, ...prior, { role: "user", content: userText }];
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
