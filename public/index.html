@@ -78,6 +78,15 @@
             <button id="companionCallBtn" type="button" disabled>▶ Mulai Panggilan</button>
             <button id="companionCameraBtn" type="button">▣ Tampilkan Kamera Saya</button>
           </div>
+          <div class="moholo-free-call" style="display:grid;gap:9px;margin-top:14px;padding:12px;border:1px solid #53617c;border-radius:12px;background:#101827">
+            <b>✦ Video Call Gratis — Moholo</b>
+            <small style="color:#b8c4d8;line-height:1.5">Mode uji coba memakai avatar bawaan Ana dengan persona percakapan bernama Agnes. Ini belum memakai foto Agnes yang tersimpan. Mikrofon dan teks percakapan diproses oleh layanan Moholo; jangan masukkan data rahasia.</small>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="moholoStartCallBtn" type="button" style="background:#16856d;flex:1;min-height:44px">▶ Mulai Video Call Gratis</button>
+              <button id="moholoEndCallBtn" type="button" hidden style="background:#a83248;flex:1;min-height:44px">■ Akhiri Video Call</button>
+            </div>
+            <iframe id="moholoVideoCall" title="Video call AI Moholo" allow="microphone; camera; autoplay; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" hidden style="width:100%;height:560px;max-width:100%;border:0;border-radius:12px;background:#080d16"></iframe>
+          </div>
           <div id="companionStatus" class="companion-status" role="status" aria-live="polite">Memeriksa foto karakter tersimpan…</div>
           <div id="companionTranscript" class="companion-transcript" aria-live="polite"><div class="companion-note">Percakapan akan tampil di sini.</div></div>
           <form id="companionTextForm" class="companion-text-form">
@@ -306,7 +315,7 @@
   <script src="/creator-package.js?v=20261215-fix8" defer></script>
   <script src="/scene-splitter.js?v=20261223-ai-preview12" defer></script>
   <script src="/app.js?v=20261226-child-cartoon-safe1" defer></script>
-  <script src="/live-companion.js?v=20261229-fullbody1" defer></script>
+  <script src="/live-companion.js?v=20261230-moholo-free1" defer></script>
   <script src="/webgpu-test.js?v=20261215-test1" defer></script>
   <script src="/local-model-download.js?v=20261215-localmodel1" defer></script>
 </body>
