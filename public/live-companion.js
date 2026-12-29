@@ -111,7 +111,7 @@
       avatar.hidden = false;
       nameNode.textContent = record.name || "Karakter Saya";
       callButton.disabled = false;
-      supportNote.textContent = "Menggunakan foto karakter yang sudah tersimpan di DewasaAI. Foto tetap berada di browser dan tidak dikirim ke server.";
+      supportNote.textContent = "Menggunakan foto karakter yang sudah tersimpan di DewasaAI. Foto tetap di browser dan tidak dikirim ke server. Foto belum memiliki lip-sync AI; animasi visual ringan dan indikator suara tampil saat karakter berbicara.";
       showStatus("Karakter siap diajak ngobrol.", "ready");
     } else {
       avatar.removeAttribute("src");
@@ -156,6 +156,7 @@
         showStatus("Izin mikrofon belum diberikan. Izinkan mikrofon di browser lalu tekan Mulai Panggilan lagi.", "error");
         callActive = false;
         callButton.textContent = "▶ Mulai Panggilan";
+        callButton.classList.remove("is-active");
         return;
       }
       if (event.error !== "no-speech" && event.error !== "aborted") {
@@ -336,6 +337,7 @@
     }
     recognition = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
+    stopCamera();
     callButton.textContent = "▶ Mulai Panggilan";
     callButton.classList.remove("is-active");
     showStatus("Panggilan diakhiri.", "ready");
