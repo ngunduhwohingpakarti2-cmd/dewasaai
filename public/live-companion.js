@@ -20,6 +20,9 @@
   const animateButton = $("#companionAnimateBtn");
   const stillButton = $("#companionStillBtn");
   const motionVideo = $("#companionMotionVideo");
+  const moholoStartButton = $("#moholoStartCallBtn");
+  const moholoEndButton = $("#moholoEndCallBtn");
+  const moholoFrame = $("#moholoVideoCall");
 
   const DB_NAME = "dewasaai-local-data";
   let character = null;
@@ -479,6 +482,20 @@
     if (callActive) stopCall();
     else void startCall();
   });
+  moholoStartButton.addEventListener("click", () => {
+    const prompt = "Kamu adalah Agnes, teman ngobrol virtual fiktif dewasa berusia 18 tahun ke atas. Berbicaralah dalam bahasa Indonesia sehari-hari dengan hangat, natural, sopan, santai, dan responsif. Dengarkan pengguna, jawab langsung, dan ajukan satu pertanyaan lanjutan bila sesuai. Jangan mengaku sebagai manusia sungguhan. Jangan meminta atau mengungkap data pribadi sensitif.";
+    moholoFrame.src = "https://moholo.ai/embed?key=free&avatar=ana&prompt=" + encodeURIComponent(prompt);
+    moholoFrame.hidden = false;
+    moholoStartButton.hidden = true;
+    moholoEndButton.hidden = false;
+    moholoFrame.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  moholoEndButton.addEventListener("click", () => {
+    moholoFrame.src = "about:blank";
+    moholoFrame.hidden = true;
+    moholoEndButton.hidden = true;
+    moholoStartButton.hidden = false;
+  });
   cameraButton.addEventListener("click", () => void toggleCamera());
   animateButton.addEventListener("click", () => void createHumanMotion());
   stillButton.addEventListener("click", showStillImage);
@@ -499,6 +516,7 @@
   });
 
   window.addEventListener("pagehide", () => {
+    if (moholoFrame) moholoFrame.src = "about:blank";
     callActive = false;
     if (recognition) { try { recognition.stop(); } catch (_) {} }
     if (window.speechSynthesis) window.speechSynthesis.cancel();
