@@ -36,3 +36,9 @@
 @keyframes companion-wave{0%,100%{height:6px}50%{height:18px}}
 @media(max-width:650px){.companion-studio{margin:10px 12px 0;padding:13px}.companion-screen,.companion-avatar-wrap{min-height:300px}.companion-avatar{max-height:360px}.companion-camera-preview{width:84px}.companion-text-form{flex-direction:column}.companion-text-form button{width:100%}}
 @media(prefers-reduced-motion:reduce){.companion-avatar,.companion-orbit i{animation:none!important;transition:none!important}}
+.companion-motion-controls{display:flex;flex-wrap:wrap;gap:9px}
+.companion-motion-controls button{flex:1 1 190px;min-height:44px;background:#6b4bc3}
+.companion-motion-controls button:disabled{opacity:.55}
+.companion-motion-controls #companionStillBtn{background:#344258}
+.companion-motion-video{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:13px;background:#080d16;box-shadow:0 14px 45px #0008}
+.companion-motion-video[hidden]{display:none}
