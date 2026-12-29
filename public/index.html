@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <meta name="description" content="DewasaAI - Asisten AI untuk pengguna dewasa.">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css">\n  <link rel="stylesheet" href="/live-companion.css?v=20261229-1">
   <title>DewasaAI - Asisten AI</title>
 </head>
 <body>
@@ -57,6 +57,29 @@
         </div>
         <div id="characterStatus" class="character-status" aria-live="polite">Belum ada karakter tersimpan.</div>
         <div id="characterPreview" class="character-preview"></div>
+      </section>
+
+      <section id="companionStudio" class="companion-studio" aria-label="Teman Ngobrol Video" data-state="idle">
+        <div class="studio-title"><div><b>✦ Teman Ngobrol Video</b><small>Gunakan foto karakter tersimpan sebagai teman ngobrol bersuara, dengan tampilan seperti panggilan video.</small></div><span class="studio-tag">BETA</span></div>
+        <div class="companion-stage">
+          <div class="companion-screen" data-state="idle">
+            <div class="companion-nameplate" id="companionName">Memuat karakter…</div>
+            <div class="companion-avatar-wrap"><img id="companionAvatar" class="companion-avatar" alt="Foto karakter tersimpan" hidden></div>
+            <div class="companion-orbit" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <video id="companionCameraPreview" class="companion-camera-preview" autoplay muted playsinline hidden></video>
+          </div>
+          <div class="companion-controls">
+            <button id="companionCallBtn" type="button" disabled>▶ Mulai Panggilan</button>
+            <button id="companionCameraBtn" type="button">▣ Tampilkan Kamera Saya</button>
+          </div>
+          <div id="companionStatus" class="companion-status" role="status" aria-live="polite">Memeriksa foto karakter tersimpan…</div>
+          <div id="companionTranscript" class="companion-transcript" aria-live="polite"><div class="companion-note">Percakapan akan tampil di sini.</div></div>
+          <form id="companionTextForm" class="companion-text-form">
+            <input id="companionTextInput" type="text" maxlength="1200" placeholder="Atau ketik pesan di sini…" autocomplete="off">
+            <button id="companionTextSend" type="submit">Kirim</button>
+          </form>
+          <div id="companionSupportNote" class="companion-note">Foto karakter tetap tersimpan di perangkat. Mikrofon dan kamera hanya aktif setelah Anda menekan tombolnya.</div>
+        </div>
       </section>
 
       <section class="creator-studio" aria-label="Studio Konten dan Monetisasi">
@@ -276,7 +299,7 @@
   <script src="https://js.puter.com/v2/"></script>
   <script src="/creator-package.js?v=20261215-fix8" defer></script>
   <script src="/scene-splitter.js?v=20261223-ai-preview12" defer></script>
-  <script src="/app.js?v=20261226-child-cartoon-safe1" defer></script>
+  <script src="/app.js?v=20261226-child-cartoon-safe1" defer></script>\n  <script src="/live-companion.js?v=20261229-1" defer></script>
   <script src="/webgpu-test.js?v=20261215-test1" defer></script>
   <script src="/local-model-download.js?v=20261215-localmodel1" defer></script>
 </body>
