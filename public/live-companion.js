@@ -17,6 +17,9 @@
   const textInput = $("#companionTextInput");
   const textSend = $("#companionTextSend");
   const supportNote = $("#companionSupportNote");
+  const animateButton = $("#companionAnimateBtn");
+  const stillButton = $("#companionStillBtn");
+  const motionVideo = $("#companionMotionVideo");
 
   const DB_NAME = "dewasaai-local-data";
   let character = null;
@@ -26,6 +29,8 @@
   let cameraStream = null;
   let conversation = [];
   let lastHandledResult = 0;
+  let motionBusy = false;
+  let motionVideoUrl = "";
 
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -111,15 +116,110 @@
       avatar.hidden = false;
       nameNode.textContent = record.name || "Karakter Saya";
       callButton.disabled = false;
-      supportNote.textContent = "Menggunakan foto karakter yang sudah tersimpan di DewasaAI. Foto tetap di browser dan tidak dikirim ke server. Foto belum memiliki lip-sync AI; animasi visual ringan dan indikator suara tampil saat karakter berbicara.";
+      animateButton.disabled = false;
+      supportNote.textContent = "Foto karakter tersimpan di browser. Jika Anda memilih Hidupkan Gerakan Manusia, foto akan dikirim ke penyedia video AI untuk membuat klip gerakan; klip hasilnya dapat diputar berulang. Gerakan bibir belum tersinkron langsung dengan suara percakapan.";
       showStatus("Karakter siap diajak ngobrol.", "ready");
     } else {
       avatar.removeAttribute("src");
       avatar.hidden = true;
       nameNode.textContent = "Belum ada karakter";
       callButton.disabled = true;
+      animateButton.disabled = true;
       supportNote.textContent = "Simpan foto terlebih dahulu melalui bagian Karakter Saya di atas. Setelah itu muat ulang bagian ini.";
       showStatus("Belum ada foto karakter tersimpan di browser ini.", "missing");
+    }
+  }
+
+  function showStillImage() {
+    motionVideo.pause();
+    motionVideo.removeAttribute("src");
+    motionVideo.load();
+    motionVideo.hidden = true;
+    avatar.hidden = false;
+    stillButton.hidden = true;
+    animateButton.hidden = false;
+    if (motionVideoUrl) URL.revokeObjectURL(motionVideoUrl);
+    motionVideoUrl = "";
+  }
+
+  async function createHumanMotion() {
+    if (motionBusy) return;
+    if (!character || !character.base64) {
+      showStatus("Foto karakter belum tersedia. Simpan foto terlebih dahulu.", "missing");
+      return;
+    }
+    const firstFrame = "data:" + (character.mimeType || "image/jpeg") + ";base64," + character.base64;
+    if (firstFrame.length > 5_500_000) {
+      showStatus("Foto terlalu besar untuk dianimasikan. Gunakan foto maksimal 4 MB.", "error");
+      return;
+    }
+    motionBusy = true;
+    animateButton.disabled = true;
+    showStatus("Mengirim foto karakter ke penyedia video AI untuk membuat gerakan manusia…", "thinking");
+    try {
+      const prompt = [
+        "Create a high-quality realistic image-to-video animation from the supplied reference image.",
+        "The subject is a fictional adult woman character. Preserve her exact identity, facial features, hairstyle, clothing, and original visual style from the reference image.",
+        "Animate natural human behavior: soft breathing, realistic blinking, tiny eye movements, subtle head turns, a gentle natural smile, slight shoulder movement, and restrained conversational facial expressions.",
+        "She faces the camera as if warmly talking to a friend on a video call. Include subtle natural mouth movement as if speaking silently, but do not add captions, text, other people, scene cuts, or new objects.",
+        "Keep the camera steady, motion smooth and anatomically plausible. Preserve the original background and composition. No face morphing, no identity drift, no exaggerated movement, no sexualized posing.",
+        "Produce a seamless-feeling short portrait clip with natural human motion."
+      ].join(" ");
+      const response = await fetch("/api/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, mode: "img2video", first_frame: firstFrame, seconds: "6", aspect_ratio: "9:16" }),
+        signal: AbortSignal.timeout(90000)
+      });
+      const created = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(created.error || "Penyedia video menolak permintaan.");
+      let videoId = created.video_id || created.id || created.job_id || created.data?.video_id || created.data?.id;
+      let provider = created.provider || "agnes";
+      if (!videoId) throw new Error("Penyedia tidak mengembalikan ID tugas video.");
+      showStatus("AI sedang membuat gerakan wajah dan tubuh. Mohon tunggu…", "thinking");
+      let result = null;
+      let completed = false;
+      for (let attempt = 0; attempt < 48; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        const pollUrl = "/api/video?video_id=" + encodeURIComponent(videoId) +
+          (provider === "cloudinary" ? "&provider=cloudinary" : "");
+        const check = await fetch(pollUrl, { signal: AbortSignal.timeout(30000) });
+        result = await check.json().catch(() => ({}));
+        if (!check.ok) throw new Error(result.error || "Tidak dapat memeriksa proses pembuatan video.");
+        const state = String(result.movie?.status || result.status || result.data?.status || "").toLowerCase();
+        if (["failed", "error", "timeout"].includes(state)) {
+          throw new Error(result.message || result.error || "Penyedia gagal membuat gerakan.");
+        }
+        const url = result.movie?.url || result.url || result.video_url || result.data?.url || result.data?.video_url;
+        if (url || state === "completed" || state === "done") {
+          if (!url) throw new Error("Video selesai tetapi alamat hasil tidak tersedia.");
+          result.url = url;
+          completed = true;
+          break;
+        }
+        showStatus("Sedang merender gerakan alami… " + (attempt + 1) + "/48", "thinking");
+      }
+      if (!completed || !result?.url) throw new Error("Pembuatan video belum selesai setelah 4 menit. Coba lagi nanti.");
+      motionVideo.crossOrigin = "anonymous";
+      motionVideo.src = result.url;
+      motionVideo.hidden = false;
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("Video AI terlalu lama dimuat.")), 25000);
+        motionVideo.addEventListener("loadeddata", () => { clearTimeout(timeout); resolve(); }, { once: true });
+        motionVideo.addEventListener("error", () => { clearTimeout(timeout); reject(new Error("Video hasil AI tidak dapat diputar di browser.")); }, { once: true });
+        motionVideo.load();
+      });
+      avatar.hidden = true;
+      stillButton.hidden = false;
+      animateButton.hidden = true;
+      await motionVideo.play();
+      showStatus("Karakter sekarang bergerak dengan animasi AI. Klip diputar berulang.", "ready");
+      supportNote.textContent = "Video gerakan AI berhasil dibuat dari foto karakter. Klip berulang menampilkan kedipan, gerak kepala, dan ekspresi. Gerakan bibir belum tersinkron langsung dengan suara setiap jawaban.";
+    } catch (error) {
+      showStatus("Gerakan AI belum berhasil dibuat: " + (error.message || "kesalahan tidak diketahui"), "error");
+    } finally {
+      motionBusy = false;
+      animateButton.disabled = false;
     }
   }
 
@@ -337,6 +437,7 @@
     }
     recognition = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
+    motionVideo.pause();
     stopCamera();
     callButton.textContent = "▶ Mulai Panggilan";
     callButton.classList.remove("is-active");
@@ -376,6 +477,8 @@
     else void startCall();
   });
   cameraButton.addEventListener("click", () => void toggleCamera());
+  animateButton.addEventListener("click", () => void createHumanMotion());
+  stillButton.addEventListener("click", showStillImage);
   textForm.addEventListener("submit", event => {
     event.preventDefault();
     const value = textInput.value.trim();
