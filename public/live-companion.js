@@ -347,18 +347,23 @@
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
+    window.dispatchEvent(new CustomEvent("dewasaai:avatar-speaking", { detail: { speaking: true, text } }));
+    utterance.onend = () => {
+      window.dispatchEvent(new CustomEvent("dewasaai:avatar-speaking", { detail: { speaking: false } }));
+      if (!callActive) return;
+      busy = false;
+      restartListening();
+    };
+
     utterance.lang = "id-ID";
     utterance.rate = 1;
     utterance.pitch = 1.05;
     const voice = chooseIndonesianVoice();
     if (voice) utterance.voice = voice;
     utterance.onstart = () => showStatus("Sedang berbicara…", "speaking");
-    utterance.onend = () => {
-      if (!callActive) return;
-      busy = false;
-      restartListening();
-    };
+
     utterance.onerror = () => {
+      window.dispatchEvent(new CustomEvent("dewasaai:avatar-speaking", { detail: { speaking: false } }));
       if (!callActive) return;
       busy = false;
       showStatus("Suara otomatis gagal diputar. Jawaban tetap tampil sebagai teks.", "ready");
@@ -387,6 +392,7 @@
 
   async function handleUserMessage(text, fromVoice) {
     const clean = String(text || "").trim();
+    if (clean) window.dispatchEvent(new CustomEvent("dewasaai:avatar-command", { detail: { text: clean } }));
     if (!clean || busy) return;
     busy = true;
     textSend.disabled = true;
