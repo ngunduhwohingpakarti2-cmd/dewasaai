@@ -42,3 +42,19 @@
 .companion-motion-controls #companionStillBtn{background:#344258}
 .companion-motion-video{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:13px;background:#080d16;box-shadow:0 14px 45px #0008}
 .companion-motion-video[hidden]{display:none}
+
+/* Lightweight on-screen motion cues for the original 2D portrait. These do not synthesize limbs. */
+.companion-avatar.motion-wave{animation:portrait-wave 1.15s ease-in-out 2}
+.companion-avatar.motion-turn{animation:portrait-turn 1.2s ease-in-out 1}
+.companion-avatar.motion-dance{animation:portrait-dance 1.8s ease-in-out 2}
+.companion-avatar.motion-walk{animation:portrait-walk 1.6s ease-in-out 2}
+.companion-avatar.motion-nod{animation:portrait-nod .8s ease-in-out 2}
+.companion-avatar.motion-bow{animation:portrait-bow 1.1s ease-in-out 1}
+.companion-avatar.motion-clap{animation:portrait-clap .9s ease-in-out 2}
+@keyframes portrait-wave{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-4deg) translateY(-5px)}55%{transform:rotate(4deg) translateY(-2px)}}
+@keyframes portrait-turn{0%,100%{transform:perspective(500px) rotateY(0)}50%{transform:perspective(500px) rotateY(18deg)}}
+@keyframes portrait-dance{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-5deg) translateY(-8px)}50%{transform:rotate(5deg) translateY(0)}75%{transform:rotate(-3deg) translateY(-5px)}}
+@keyframes portrait-walk{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px) translateY(-3px)}50%{transform:translateX(0)}75%{transform:translateX(9px) translateY(-3px)}}
+@keyframes portrait-nod{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg) translateY(3px)}}
+@keyframes portrait-bow{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(7deg) translateY(7px)}}
+@keyframes portrait-clap{0%,100%{transform:scale(1)}50%{transform:scale(.96) translateY(-3px)}}
