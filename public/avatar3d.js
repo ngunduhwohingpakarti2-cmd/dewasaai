@@ -185,6 +185,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     morphTargets.forEach(target => { target.influences[target.index] = mouth; });
   }
 
+  window.dewasaaiLoadAvatar3D = loadModel;
   fileInput.addEventListener("change", () => loadModel(fileInput.files?.[0]));
   buttons.forEach(button => button.addEventListener("click", () => selectMotion(button.dataset.avatarMotion)));
   window.addEventListener("dewasaai:avatar-command", event => {
