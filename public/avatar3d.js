@@ -70,6 +70,33 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     status.dataset.error = error ? "true" : "false";
   };
 
+  // Export the locally stored Agnes GLB so it can be edited externally or shared by the owner.
+  const exportButton = document.createElement("button");
+  exportButton.type = "button";
+  exportButton.textContent = "Unduh GLB Agnes tersimpan";
+  exportButton.className = "avatar3d-export";
+  exportButton.addEventListener("click", async () => {
+    try {
+      const saved = await readAvatarFile();
+      if (!saved?.blob) {
+        say("Belum ada file GLB Agnes yang tersimpan di perangkat ini.", true);
+        return;
+      }
+      const downloadUrl = URL.createObjectURL(saved.blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = saved.name || "Agnes.glb";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+      say("Unduhan GLB Agnes dimulai. Setelah terunduh, kirim file tersebut ke percakapan ini.");
+    } catch (error) {
+      say("Tidak dapat mengambil GLB dari penyimpanan browser. Buka DewasaAI pada perangkat dan browser yang sama.", true);
+    }
+  });
+  fileInput.closest(".avatar3d-upload")?.insertAdjacentElement("afterend", exportButton);
+
   function setup() {
     if (renderer) return;
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
