@@ -62,7 +62,7 @@
       </section>
 
       <section id="companionStudio" class="companion-studio" aria-label="Teman Ngobrol Video" data-state="idle">
-        <div class="studio-title"><div><b>✦ Teman Ngobrol Video</b><small>Gunakan foto karakter tersimpan sebagai teman ngobrol bersuara, dengan tampilan seperti panggilan video.</small></div><span class="studio-tag">BETA</span></div>
+        <div class="studio-title"><div><b>✦ Panggilan Suara Agnes</b><small>Foto asli Agnes tampil di layar saat kalian berbicara. Suara pengguna dikenali, lalu jawaban AI dibacakan.</small></div><span class="studio-tag">BETA</span></div>
         <div class="companion-stage">
           <div class="companion-screen" data-state="idle">
             <div class="companion-nameplate" id="companionName">Memuat karakter…</div>
@@ -107,7 +107,7 @@
             <small class="avatar3d-help">Perintah suara/teks seperti “Agnes, lambaikan tangan” juga akan dicoba. Gerakan bergantung pada rig atau animasi yang tersedia di model GLB. File diproses di perangkat dan tidak diunggah.</small>
           </section>
           <div class="companion-controls">
-            <button id="companionCallBtn" type="button" disabled>▶ Mulai Panggilan</button>
+            <button id="companionCallBtn" type="button" disabled>▶ Mulai Panggilan Suara</button>
             <button id="companionCameraBtn" type="button">▣ Tampilkan Kamera Saya</button>
           </div>
           <div class="moholo-free-call" style="display:grid;gap:9px;margin-top:14px;padding:12px;border:1px solid #53617c;border-radius:12px;background:#101827">
@@ -120,12 +120,12 @@
             <iframe id="moholoVideoCall" title="Video call AI Moholo" allow="microphone; camera; autoplay; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" hidden style="width:100%;height:560px;max-width:100%;border:0;border-radius:12px;background:#080d16"></iframe>
           </div>
           <div id="companionStatus" class="companion-status" role="status" aria-live="polite">Memeriksa foto karakter tersimpan…</div>
-          <div id="companionTranscript" class="companion-transcript" aria-live="polite"><div class="companion-note">Percakapan akan tampil di sini.</div></div>
+          <div id="companionTranscript" class="companion-transcript" aria-live="polite"><div class="companion-note">Percakapan suara dan teks akan tampil di sini.</div></div>
           <form id="companionTextForm" class="companion-text-form">
             <input id="companionTextInput" type="text" maxlength="1200" placeholder="Atau ketik pesan di sini…" autocomplete="off">
             <button id="companionTextSend" type="submit">Kirim</button>
           </form>
-          <div id="companionSupportNote" class="companion-note">Mode gerakan meminta tampilan seluruh tubuh dari rambut sampai kaki. Jika foto awal hanya menampilkan wajah atau badan bagian atas, AI akan mencoba memperluas adegan dan melengkapi bagian tubuh yang tidak terlihat; hasilnya bisa berbeda dan tidak selalu sempurna. Foto hanya dikirim ke penyedia video saat Anda menekan tombol gerakan.</div>
+          <div id="companionSupportNote" class="companion-note">Mode panggilan dasar menampilkan foto Agnes apa adanya, tanpa mengubah wajah atau tubuh. Mikrofon mengenali ucapan dan AI membacakan balasan. Kamera kecil hanya menampilkan kamera Anda secara lokal. Tombol gerakan AI bersifat opsional dan mengirim foto ke penyedia video eksternal.</div>
         </div>
       </section>
 
