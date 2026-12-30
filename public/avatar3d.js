@@ -11,6 +11,8 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
 
   let renderer, scene, camera, model, mixer, clock, currentUrl = "";
   let bones = {};
+  let boneCount = 0;
+  let boneNames = [];
   let morphTargets = [];
   let activeMotion = "idle";
   let motionStart = 0;
@@ -106,9 +108,13 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
 
   function findRig(root) {
     bones = {};
+    boneCount = 0;
+    boneNames = [];
     morphTargets = [];
     root.traverse(obj => {
       if (obj.isBone) {
+        boneCount++;
+        boneNames.push(obj.name);
         const n = obj.name.toLowerCase().replace(/[^a-z0-9]/g, "");
         if (/hips|pelvis/.test(n)) bones.hips ||= obj;
         if (/spine/.test(n)) bones.spine ||= obj;
@@ -176,7 +182,9 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       actions = gltf.animations.map(clip => ({ name: clip.name, action: mixer.clipAction(clip) }));
       placeholder.hidden = true;
       buttons.forEach(button => button.disabled = false);
-      say("Model 3D berhasil dimuat. " + (actions.length ? actions.length + " animasi bawaan terdeteksi." : "Rig akan digerakkan dengan animasi dasar jika tulangnya dikenali."));
+      const rigInfo = boneCount ? `${boneCount} tulang terdeteksi, ${Object.keys(bones).length} bagian tubuh dikenali.` : "Tidak ada tulang/rig pada file ini.";
+      const animInfo = actions.length ? `${actions.length} animasi bawaan: ${actions.map(item => item.name).join(", ")}.` : "Tidak ada animasi bawaan.";
+      say(`Agnes dimuat. ${rigInfo} ${animInfo}` + (!boneCount && !actions.length ? " Model ini perlu di-rig agar bisa bergerak." : ""));
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       currentUrl = url;
       if (fileInput.files?.[0] === file) {
@@ -213,7 +221,11 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
         return;
       }
     }
-    say("Perintah gerak: " + ({idle:"diam",wave:"melambaikan tangan",turn:"berputar",dance:"menari",walk:"berjalan"}[name] || name) + ". Jika model tidak memiliki rig yang dikenali, gerakan bisa terbatas.");
+    if (!boneCount && !actions.length) {
+      say("Agnes belum bisa bergerak karena file GLB tidak memiliki tulang/rig atau animasi. Perlu proses rigging terlebih dahulu.", true);
+      return;
+    }
+    say("Perintah gerak: " + ({idle:"diam",wave:"melambaikan tangan",turn:"berputar",dance:"menari",walk:"berjalan"}[name] || name) + ".");
   }
 
   function animateRig(t) {
