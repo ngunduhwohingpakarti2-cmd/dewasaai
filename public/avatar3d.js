@@ -18,6 +18,51 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   let actions = [];
   const buttons = [...document.querySelectorAll("[data-avatar-motion]")];
 
+  const DB_NAME = "dewasaai-avatar-storage";
+  const DB_STORE = "models";
+
+  function openAvatarDb() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(DB_STORE)) {
+          request.result.createObjectStore(DB_STORE);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Penyimpanan lokal tidak tersedia."));
+    });
+  }
+
+  async function saveAvatarFile(file) {
+    const db = await openAvatarDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, "readwrite");
+        tx.objectStore(DB_STORE).put({ blob: file, name: file.name, type: file.type || "model/gltf-binary", savedAt: Date.now() }, "agnes");
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Gagal menyimpan GLB."));
+        tx.onabort = () => reject(tx.error || new Error("Penyimpanan GLB dibatalkan."));
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function readAvatarFile() {
+    const db = await openAvatarDb();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, "readonly");
+        const request = tx.objectStore(DB_STORE).get("agnes");
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error("Gagal membaca GLB tersimpan."));
+      });
+    } finally {
+      db.close();
+    }
+  }
+
   const say = (message, error = false) => {
     status.textContent = message;
     status.dataset.error = error ? "true" : "false";
@@ -134,6 +179,14 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       say("Model 3D berhasil dimuat. " + (actions.length ? actions.length + " animasi bawaan terdeteksi." : "Rig akan digerakkan dengan animasi dasar jika tulangnya dikenali."));
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       currentUrl = url;
+      if (fileInput.files?.[0] === file) {
+        try {
+          await saveAvatarFile(file);
+          say("Model 3D berhasil dimuat dan disimpan di perangkat. Akan dimuat otomatis saat halaman dibuka kembali.");
+        } catch (storageError) {
+          say("Model berhasil dimuat, tetapi browser gagal menyimpan file untuk sesi berikutnya. Periksa ruang penyimpanan browser.", true);
+        }
+      }
     } catch (error) {
       URL.revokeObjectURL(url);
       say("Model gagal dibuka. Pastikan file GLB valid dan tidak rusak.", true);
@@ -192,6 +245,21 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
 
   window.dewasaaiLoadAvatar3D = loadModel;
   fileInput.addEventListener("change", () => loadModel(fileInput.files?.[0]));
+
+  (async () => {
+    try {
+      const saved = await readAvatarFile();
+      if (!saved?.blob) return;
+      const restored = new File([saved.blob], saved.name || "Agnes.glb", {
+        type: saved.type || "model/gltf-binary",
+        lastModified: saved.savedAt || Date.now()
+      });
+      say("Menemukan model Agnes tersimpan. Memuat otomatis…");
+      await loadModel(restored);
+    } catch (error) {
+      say("Model tersimpan belum dapat dipulihkan. Silakan pilih ulang file GLB.", true);
+    }
+  })();
   buttons.forEach(button => button.addEventListener("click", () => selectMotion(button.dataset.avatarMotion)));
   window.addEventListener("dewasaai:avatar-command", event => {
     const text = String(event.detail?.text || "").toLowerCase();
