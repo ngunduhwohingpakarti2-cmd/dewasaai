@@ -120,8 +120,8 @@
       nameNode.textContent = record.name || "Karakter Saya";
       callButton.disabled = false;
       animateButton.disabled = false;
-      supportNote.textContent = "Foto karakter tersimpan di browser. Jika Anda memilih Hidupkan Gerakan Manusia, foto akan dikirim ke penyedia video AI untuk membuat klip gerakan; klip hasilnya dapat diputar berulang. Gerakan bibir belum tersinkron langsung dengan suara percakapan.";
-      showStatus("Karakter siap diajak ngobrol.", "ready");
+      supportNote.textContent = "Foto asli Agnes ditampilkan tanpa perubahan. Panggilan suara memakai pengenalan ucapan dan pembacaan jawaban AI; foto tetap diam, bukan video manusia bergerak.";
+      showStatus("Foto Agnes siap. Tekan Mulai Panggilan Suara untuk berbicara.", "ready");
     } else {
       avatar.removeAttribute("src");
       avatar.hidden = true;
@@ -261,7 +261,7 @@
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         showStatus("Izin mikrofon belum diberikan. Izinkan mikrofon di browser lalu tekan Mulai Panggilan lagi.", "error");
         callActive = false;
-        callButton.textContent = "▶ Mulai Panggilan";
+        callButton.textContent = "▶ Mulai Panggilan Suara";
         callButton.classList.remove("is-active");
         return;
       }
@@ -451,7 +451,7 @@
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     motionVideo.pause();
     stopCamera();
-    callButton.textContent = "▶ Mulai Panggilan";
+    callButton.textContent = "▶ Mulai Panggilan Suara";
     callButton.classList.remove("is-active");
     showStatus("Panggilan diakhiri.", "ready");
   }
@@ -478,7 +478,7 @@
       showStatus("Mengaktifkan mikrofon… izinkan akses jika diminta.", "listening");
     } catch (error) {
       callActive = false;
-      callButton.textContent = "▶ Mulai Panggilan";
+      callButton.textContent = "▶ Mulai Panggilan Suara";
       callButton.classList.remove("is-active");
       showStatus("Mikrofon belum bisa dimulai. Coba tekan tombol lagi.", "error");
     }
