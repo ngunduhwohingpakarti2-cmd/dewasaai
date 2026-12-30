@@ -6,6 +6,7 @@ import { Client } from "https://esm.sh/@gradio/client@1.15.0";
   const button = document.getElementById("triposrGenerate");
   const status = document.getElementById("triposrStatus");
   const download = document.getElementById("triposrDownload");
+  const fallback = document.getElementById("triposrFallback");
   if (!imageInput || !spaceInput || !button || !status || !download) return;
 
   // Uses Tencent's currently running public Hunyuan3D-2 Space.
@@ -27,6 +28,7 @@ import { Client } from "https://esm.sh/@gradio/client@1.15.0";
 
     button.disabled = true;
     download.hidden = true;
+    if (fallback) fallback.hidden = true;
     try {
       say("Menghubungkan ke mesin 3D publik Hunyuan…");
       const client = await Client.connect(SPACE_ID);
@@ -59,7 +61,8 @@ import { Client } from "https://esm.sh/@gradio/client@1.15.0";
       }
     } catch (error) {
       const message = String(error?.message || error);
-      say("Pembuatan 3D belum berhasil: " + message + ". Demo publik mungkin sedang antre, tidur, atau kuota gratis habis.", true);
+      say("Koneksi otomatis dari browser gagal: " + message + ". Gunakan tautan mesin langsung di bawah; setelah model selesai di sana, unduh GLB lalu unggah ke Mesin Avatar 3D.", true);
+      if (fallback) fallback.hidden = false;
     } finally {
       button.disabled = false;
     }
