@@ -73,7 +73,9 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
         if (/leftupperarm|leftarm|upperarml/.test(n)) bones.leftArm ||= obj;
         if (/rightupperarm|rightarm|upperarmr/.test(n)) bones.rightArm ||= obj;
         if (/leftforearm|lowerarml/.test(n)) bones.leftForearm ||= obj;
-        if (/rightforearm|lowerarmr/.test(n)) bones.rightForearm ||= obj;\n        if (/leftupleg|leftthigh|thighl/.test(n)) bones.leftLeg ||= obj;\n        if (/rightupleg|rightthigh|thighr/.test(n)) bones.rightLeg ||= obj;
+        if (/rightforearm|lowerarmr/.test(n)) bones.rightForearm ||= obj;
+        if (/leftupleg|leftthigh|thighl/.test(n)) bones.leftLeg ||= obj;
+        if (/rightupleg|rightthigh|thighr/.test(n)) bones.rightLeg ||= obj;
       }
       if (obj.morphTargetDictionary && obj.morphTargetInfluences) {
         Object.entries(obj.morphTargetDictionary).forEach(([name, index]) => {
@@ -167,7 +169,10 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     const wave = activeMotion === "wave";
     const dance = activeMotion === "dance";
     const walk = activeMotion === "walk";
-    const turn = activeMotion === "turn";\n    const nod = activeMotion === "nod";\n    const bow = activeMotion === "bow";\n    const clap = activeMotion === "clap";
+    const turn = activeMotion === "turn";
+    const nod = activeMotion === "nod";
+    const bow = activeMotion === "bow";
+    const clap = activeMotion === "clap";
     if (bones.head) {
       bones.head.rotation.y = (turn ? Math.sin(elapsed * 2.2) * 0.55 : 0) + (speaking ? Math.sin(t * 7) * 0.035 : 0);
       bones.head.rotation.x = nod ? Math.sin(elapsed * 7) * 0.18 : speaking ? Math.sin(t * 9) * 0.025 : 0;
@@ -194,7 +199,10 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       [/lambaikan|melambaikan|dadah|melambai|sapa|menyapa|hai|halo/, "wave"],
       [/berputar|putar badan|turn around/, "turn"],
       [/menari|joget|dance/, "dance"],
-      [/berjalan|jalan ke depan|melangkah|maju/, "walk"],\n      [/angguk|mengangguk|geleng|menggeleng/, "nod"],\n      [/membungkuk|bungkuk|hormat/, "bow"],\n      [/tepuk tangan|bertepuk tangan|clap/, "clap"],
+      [/berjalan|jalan ke depan|melangkah|maju/, "walk"],
+      [/angguk|mengangguk|geleng|menggeleng/, "nod"],
+      [/membungkuk|bungkuk|hormat/, "bow"],
+      [/tepuk tangan|bertepuk tangan|clap/, "clap"],
       [/diam|berhenti bergerak|stop bergerak/, "idle"]
     ];
     const match = patterns.find(([regex]) => regex.test(text));
