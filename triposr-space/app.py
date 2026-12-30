@@ -1,10 +1,21 @@
-import os, tempfile
+import os, sys, tempfile, subprocess
 import gradio as gr
 import numpy as np
 import torch
 import rembg
 import spaces
 from PIL import Image
+# TripoSR is MIT-licensed. Clone its upstream source into the Space runtime.
+UPSTREAM = "/tmp/TripoSR"
+if not os.path.isdir(os.path.join(UPSTREAM, "tsr")):
+    subprocess.run(["git", "clone", "--depth", "1", "https://github.com/VAST-AI-Research/TripoSR.git", UPSTREAM], check=True)
+sys.path.insert(0, UPSTREAM)
+# Compile the marching-cubes extension for the ZeroGPU CUDA architecture.
+subprocess.run(
+    ["pip", "install", "--no-build-isolation", "git+https://github.com/tatsy/torchmcubes.git"],
+    env={**os.environ, "TORCH_CUDA_ARCH_LIST": "12.0+PTX"},
+    check=True,
+)
 from tsr.system import TSR
 from tsr.utils import remove_background, resize_foreground, to_gradio_3d_orientation
 
