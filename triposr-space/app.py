@@ -32,8 +32,9 @@ def preprocess(image, remove_bg, ratio):
 def generate(image, resolution):
     if image is None:
         raise gr.Error("Foto belum diproses.")
+    model.to("cuda:0")
     scene_codes = model(image, device="cuda:0")
-    mesh = model.extract_mesh(scene_codes, resolution=int(resolution))[0]
+    mesh = model.extract_mesh(scene_codes, True, resolution=int(resolution))[0]
     mesh = to_gradio_3d_orientation(mesh)
     path = tempfile.NamedTemporaryFile(suffix=".glb", delete=False).name
     mesh.export(path)
