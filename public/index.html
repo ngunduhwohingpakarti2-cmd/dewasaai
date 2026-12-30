@@ -8,6 +8,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/live-companion.css?v=20261229-1">
+  <link rel="stylesheet" href="/avatar3d.css?v=20261230-1">
   <title>DewasaAI - Asisten AI</title>
 </head>
 <body>
@@ -74,6 +75,23 @@
             <button id="companionStillBtn" type="button" hidden>Tampilkan Foto Diam</button>
           </div>
           <video id="companionMotionVideo" class="companion-motion-video" playsinline muted loop hidden></video>
+          <section class="avatar3d-panel" aria-label="Avatar 3D Agnes">
+            <div class="avatar3d-heading"><b>✦ Mesin Avatar 3D</b><small>Unggah model Agnes berformat GLB dari Meshy untuk menampilkan karakter 3D dan menguji gerak.</small></div>
+            <label class="avatar3d-upload">Pilih model 3D Agnes (.glb)<input id="avatar3dFile" type="file" accept=".glb,model/gltf-binary"></label>
+            <div id="avatar3dStatus" class="avatar3d-status" role="status">Belum ada model 3D. Foto Agnes tetap tersimpan dan tidak diubah.</div>
+            <div class="avatar3d-stage" id="avatar3dStage">
+              <canvas id="avatar3dCanvas" aria-label="Tampilan karakter 3D"></canvas>
+              <div class="avatar3d-placeholder" id="avatar3dPlaceholder">Model 3D Agnes akan tampil di sini setelah file GLB diunggah.</div>
+            </div>
+            <div class="avatar3d-actions">
+              <button type="button" data-avatar-motion="wave" disabled>Lambaikan tangan</button>
+              <button type="button" data-avatar-motion="turn" disabled>Berputar</button>
+              <button type="button" data-avatar-motion="dance" disabled>Menari</button>
+              <button type="button" data-avatar-motion="walk" disabled>Berjalan</button>
+              <button type="button" data-avatar-motion="idle" disabled>Berhenti bergerak</button>
+            </div>
+            <small class="avatar3d-help">Perintah suara/teks seperti “Agnes, lambaikan tangan” juga akan dicoba. Gerakan bergantung pada rig atau animasi yang tersedia di model GLB. File diproses di perangkat dan tidak diunggah.</small>
+          </section>
           <div class="companion-controls">
             <button id="companionCallBtn" type="button" disabled>▶ Mulai Panggilan</button>
             <button id="companionCameraBtn" type="button">▣ Tampilkan Kamera Saya</button>
@@ -316,6 +334,7 @@
   <script src="/scene-splitter.js?v=20261223-ai-preview12" defer></script>
   <script src="/app.js?v=20261226-child-cartoon-safe1" defer></script>
   <script src="/live-companion.js?v=20261230-moholo-free1" defer></script>
+  <script type="module" src="/avatar3d.js?v=20261230-1"></script>
   <script src="/webgpu-test.js?v=20261215-test1" defer></script>
   <script src="/local-model-download.js?v=20261215-localmodel1" defer></script>
 </body>
