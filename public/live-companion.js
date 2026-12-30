@@ -484,6 +484,28 @@
     }
   }
 
+  window.addEventListener("dewasaai:avatar-command", event => {
+    const text = String(event.detail?.text || "").toLowerCase();
+    const motions = [
+      [/lambaikan|melambaikan|dadah|melambai|sapa|menyapa/, "wave"],
+      [/berputar|putar badan|turn around|tengok belakang/, "turn"],
+      [/menari|joget|dance|goyang/, "dance"],
+      [/berjalan|jalan ke depan|melangkah|maju/, "walk"],
+      [/angguk|mengangguk|geleng|menggeleng/, "nod"],
+      [/membungkuk|bungkuk|hormat/, "bow"],
+      [/tepuk tangan|bertepuk tangan|clap/, "clap"],
+      [/diam|berhenti bergerak|stop bergerak|berhenti/, "idle"]
+    ];
+    const match = motions.find(([pattern]) => pattern.test(text));
+    if (!match || !avatar) return;
+    avatar.classList.remove("motion-wave","motion-turn","motion-dance","motion-walk","motion-nod","motion-bow","motion-clap");
+    if (match[1] !== "idle") {
+      void avatar.offsetWidth;
+      avatar.classList.add("motion-" + match[1]);
+    }
+    showStatus("Perintah diterima: " + match[1] + ". Foto menampilkan gerak visual sederhana; gerakan tubuh 3D penuh memerlukan model GLB.", "ready");
+  });
+
   callButton.addEventListener("click", () => {
     if (callActive) stopCall();
     else void startCall();
