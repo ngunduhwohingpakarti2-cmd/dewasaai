@@ -8,3 +8,14 @@
 .avatar3d-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;color:#c5cfdd;font-size:13px;pointer-events:none}
 .avatar3d-placeholder[hidden]{display:none}
 .avatar3d-actions{display:flex;flex-wrap:wrap;gap:8px}.avatar3d-actions button{flex:1 1 125px;min-height:42px;background:#5945a7;color:#fff;border:0;border-radius:9px;font-weight:700}.avatar3d-actions button:disabled{opacity:.45}
+
+
+/* TripoSR image-to-3D generator */
+.triposr-generator{display:grid;gap:10px;margin:16px 0;padding:14px;border:1px solid #52617a;border-radius:13px;background:#0d1727}
+.triposr-title{display:grid;gap:4px}.triposr-title small,.triposr-note{color:#b8c4d8;line-height:1.5}
+.triposr-field{display:grid;gap:6px;font-size:.9rem;color:#dce6f5}
+.triposr-field input{width:100%;min-width:0;padding:10px;border:1px solid #52617a;border-radius:8px;background:#111c2c;color:#fff}
+#triposrGenerate{min-height:44px;background:#16856d;color:#fff;font-weight:650}
+.triposr-status{font-size:.9rem;color:#c7d4e8;line-height:1.45}
+.triposr-status[data-error="true"]{color:#ff9b9b}
+.triposr-download{display:inline-block;padding:10px 12px;border-radius:8px;background:#244d78;color:#fff;text-align:center;text-decoration:none}
