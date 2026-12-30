@@ -76,7 +76,7 @@
           </div>
           <video id="companionMotionVideo" class="companion-motion-video" playsinline muted loop hidden></video>
           <section class="avatar3d-panel" aria-label="Avatar 3D Agnes">
-            <div class="avatar3d-heading"><b>✦ Mesin Avatar 3D</b><small>Unggah model Agnes berformat GLB dari Meshy untuk menampilkan karakter 3D dan menguji gerak.</small></div>
+            <div class="avatar3d-heading"><b>✦ Mesin Avatar 3D</b><small>Unggah model Agnes berformat GLB untuk menampilkan karakter 3D dan menguji gerak.</small></div>
             <label class="avatar3d-upload">Pilih model 3D Agnes (.glb)<input id="avatar3dFile" type="file" accept=".glb,model/gltf-binary"></label>
             <div id="avatar3dStatus" class="avatar3d-status" role="status">Belum ada model 3D. Foto Agnes tetap tersimpan dan tidak diubah.</div>
             <div class="avatar3d-stage" id="avatar3dStage">
@@ -99,8 +99,8 @@
                 <input id="triposrImage" type="file" accept="image/jpeg,image/png,image/webp">
               </label>
               <button id="triposrGenerate" type="button">Buat 3D dari Foto</button>
-              <div id="triposrStatus" class="triposr-status" role="status" aria-live="polite">Siap. Proses menggunakan kuota komputasi Space yang dipilih.</div>
-              <small class="triposr-note">Foto dikirim ke Space Hugging Face yang dipilih untuk diproses. Gunakan Space publik hanya jika Anda setuju dengan ketentuan privasinya. Setelah selesai, GLB akan dicoba dimuat otomatis; Anda juga dapat mengunduhnya.</small>
+              <div id="triposrStatus" class="triposr-status" role="status" aria-live="polite">Siap. Space publik mungkin sedang antre atau tidak tersedia. Anda dapat memasukkan Space TripoSR milik sendiri.</div>
+              <small class="triposr-note">Foto dikirim ke Space Hugging Face yang dipilih untuk diproses. Space publik bisa sedang tidak tersedia. Untuk penggunaan stabil, siapkan Space ZeroGPU milik sendiri dari source code proyek; foto akan dikirim ke Space yang dipilih. Setelah selesai, GLB akan dicoba dimuat otomatis; Anda juga dapat mengunduhnya.</small>
               <a id="triposrDownload" class="triposr-download" hidden download="Agnes-3D.glb">Unduh GLB hasil 3D</a>
             </section>
             <small class="avatar3d-help">Perintah suara/teks seperti “Agnes, lambaikan tangan” juga akan dicoba. Gerakan bergantung pada rig atau animasi yang tersedia di model GLB. File diproses di perangkat dan tidak diunggah.</small>
