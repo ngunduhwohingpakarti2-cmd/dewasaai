@@ -20,7 +20,7 @@ Komponen mesin 3D sumber terbuka untuk proyek DewasaAI, berbasis [TripoSR](https
 3. Tambahkan dependensi TripoSR dan torchmcubes sesuai petunjuk instalasi upstream bila build meminta dependensi tambahan.
 4. Setelah Space aktif, masukkan Space ID `pemilik/nama-space` ke kolom Mesin AI di DewasaAI.
 
-Catatan kuota: ZeroGPU gratis tidak tanpa batas. Pengguna dapat mengalami antrean atau batas waktu pemakaian. CPU Basic tidak diasumsikan tersedia gratis untuk akun baru. Model TripoSR membutuhkan sekitar 6 GB VRAM pada pengaturan upstream; pemrosesan CPU dapat sangat lambat.
+Catatan kuota: ZeroGPU gratis tidak tanpa batas. Pengguna akun gratis memiliki kuota GPU harian sekitar 5 menit dan dapat mengalami antrean atau batas waktu pemakaian. CPU Basic tidak diasumsikan tersedia gratis untuk akun baru. Model TripoSR membutuhkan sekitar 6 GB VRAM pada pengaturan upstream; pemrosesan CPU dapat sangat lambat.
 
 ## Privasi
 Foto yang dipilih dikirim ke Hugging Face Space yang dipakai. Gunakan Space privat/yang Anda kendalikan bila foto harus tetap privat.
