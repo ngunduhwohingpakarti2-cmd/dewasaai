@@ -14,6 +14,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   let boneCount = 0;
   let boneNames = [];
   let morphTargets = [];
+  const restPose = new Map();
   let activeMotion = "idle";
   let motionStart = 0;
   let speaking = false;
@@ -138,8 +139,10 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     boneCount = 0;
     boneNames = [];
     morphTargets = [];
+    restPose.clear();
     root.traverse(obj => {
       if (obj.isBone) {
+        restPose.set(obj, { rotation: obj.rotation.clone(), position: obj.position.clone() });
         boneCount++;
         boneNames.push(obj.name);
         const n = obj.name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -255,6 +258,20 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     say("Perintah gerak: " + ({idle:"diam",wave:"melambaikan tangan",turn:"berputar",dance:"menari",walk:"berjalan"}[name] || name) + ".");
   }
 
+  function applyBonePose(bone, offset = {}) {
+    if (!bone) return;
+    const base = restPose.get(bone);
+    if (!base) return;
+    bone.rotation.set(
+      base.rotation.x + (offset.x || 0),
+      base.rotation.y + (offset.y || 0),
+      base.rotation.z + (offset.z || 0),
+      base.rotation.order
+    );
+    bone.position.copy(base.position);
+    if (offset.yPosition) bone.position.y += offset.yPosition;
+  }
+
   function animateRig(t) {
     if (!model) return;
     const elapsed = t - motionStart;
@@ -265,19 +282,30 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     const nod = activeMotion === "nod";
     const bow = activeMotion === "bow";
     const clap = activeMotion === "clap";
-    if (bones.head) {
-      bones.head.rotation.y = (turn ? Math.sin(elapsed * 2.2) * 0.55 : 0) + (speaking ? Math.sin(t * 7) * 0.035 : 0);
-      bones.head.rotation.x = nod ? Math.sin(elapsed * 7) * 0.18 : speaking ? Math.sin(t * 9) * 0.025 : 0;
-    }
-    if (bones.spine) { bones.spine.rotation.z = dance ? Math.sin(t * 5) * 0.08 : walk ? Math.sin(t * 7) * 0.04 : 0; bones.spine.rotation.x = bow ? Math.sin(Math.min(elapsed, 1.1) * Math.PI / 1.1) * 0.28 : 0; }
-    if (bones.leftArm) bones.leftArm.rotation.z = wave ? -1.15 + Math.sin(t * 7) * 0.38 : clap ? -0.8 + Math.sin(elapsed * 9) * 0.25 : dance ? Math.sin(t * 5) * 0.7 : walk ? Math.sin(t * 7) * 0.35 : 0;
-    if (bones.rightArm) bones.rightArm.rotation.z = wave ? 0.15 : clap ? 0.8 - Math.sin(elapsed * 9) * 0.25 : dance ? -Math.sin(t * 5) * 0.7 : walk ? -Math.sin(t * 7) * 0.35 : 0;
-    if (bones.leftForearm && wave) bones.leftForearm.rotation.x = Math.sin(t * 8) * 0.5;
-    if (bones.rightForearm && dance) bones.rightForearm.rotation.x = Math.sin(t * 5) * 0.5;
-    if (bones.hips) {
-      bones.hips.rotation.y = turn ? elapsed * 1.4 : 0;
-      bones.hips.position.y = walk || dance ? Math.abs(Math.sin(t * (walk ? 7 : 5))) * 0.035 : 0;
-    }
+
+    // Always build motion on top of the model's original rig pose.
+    // This prevents different skeletons from being forced into zero-rotation poses.
+    applyBonePose(bones.head, {
+      y: turn ? Math.sin(elapsed * 2.2) * 0.55 : 0,
+      x: nod ? Math.sin(elapsed * 7) * 0.18 : speaking ? Math.sin(t * 9) * 0.025 : 0
+    });
+    applyBonePose(bones.spine, {
+      z: dance ? Math.sin(t * 5) * 0.08 : walk ? Math.sin(t * 7) * 0.04 : 0,
+      x: bow ? Math.sin(Math.min(elapsed, 1.1) * Math.PI / 1.1) * 0.28 : 0
+    });
+    applyBonePose(bones.leftArm, {
+      z: wave ? -1.15 + Math.sin(t * 7) * 0.38 : clap ? -0.8 + Math.sin(elapsed * 9) * 0.25 : dance ? Math.sin(t * 5) * 0.7 : walk ? Math.sin(t * 7) * 0.35 : 0
+    });
+    applyBonePose(bones.rightArm, {
+      z: wave ? 0.15 : clap ? 0.8 - Math.sin(elapsed * 9) * 0.25 : dance ? -Math.sin(t * 5) * 0.7 : walk ? -Math.sin(t * 7) * 0.35 : 0
+    });
+    applyBonePose(bones.leftForearm, { x: wave ? Math.sin(t * 8) * 0.5 : 0 });
+    applyBonePose(bones.rightForearm, { x: dance ? Math.sin(t * 5) * 0.5 : 0 });
+    applyBonePose(bones.hips, {
+      y: turn ? elapsed * 1.4 : 0,
+      yPosition: walk || dance ? Math.abs(Math.sin(t * (walk ? 7 : 5))) * 0.035 : 0
+    });
+
     const mouth = speaking ? 0.18 + Math.abs(Math.sin(t * 10)) * 0.48 : 0;
     morphTargets.forEach(target => { target.influences[target.index] = mouth; });
   }
