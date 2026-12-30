@@ -1,0 +1,209 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+
+(() => {
+  const fileInput = document.getElementById("avatar3dFile");
+  const canvas = document.getElementById("avatar3dCanvas");
+  const stage = document.getElementById("avatar3dStage");
+  const placeholder = document.getElementById("avatar3dPlaceholder");
+  const status = document.getElementById("avatar3dStatus");
+  if (!fileInput || !canvas || !stage || !status) return;
+
+  let renderer, scene, camera, model, mixer, clock, currentUrl = "";
+  let bones = {};
+  let morphTargets = [];
+  let activeMotion = "idle";
+  let motionStart = 0;
+  let speaking = false;
+  let actions = [];
+  const buttons = [...document.querySelectorAll("[data-avatar-motion]")];
+
+  const say = (message, error = false) => {
+    status.textContent = message;
+    status.dataset.error = error ? "true" : "false";
+  };
+
+  function setup() {
+    if (renderer) return;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color("#111c2c");
+    camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+    camera.position.set(0, 1.25, 4.2);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x43516a, 2.1));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(2, 4, 3);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xb8c9ff, 1.1);
+    fill.position.set(-3, 2, -2);
+    scene.add(fill);
+    clock = new THREE.Clock();
+    const resize = () => {
+      const w = Math.max(1, stage.clientWidth);
+      const h = Math.max(260, stage.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    new ResizeObserver(resize).observe(stage);
+    resize();
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+      if (mixer) mixer.update(dt);
+      animateRig(t);
+      renderer.render(scene, camera);
+    });
+  }
+
+  function findRig(root) {
+    bones = {};
+    morphTargets = [];
+    root.traverse(obj => {
+      if (obj.isBone) {
+        const n = obj.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (/hips|pelvis/.test(n)) bones.hips ||= obj;
+        if (/spine/.test(n)) bones.spine ||= obj;
+        if (/chest|upperchest/.test(n)) bones.chest ||= obj;
+        if (/neck/.test(n)) bones.neck ||= obj;
+        if (/head/.test(n)) bones.head ||= obj;
+        if (/leftupperarm|leftarm|upperarml/.test(n)) bones.leftArm ||= obj;
+        if (/rightupperarm|rightarm|upperarmr/.test(n)) bones.rightArm ||= obj;
+        if (/leftforearm|lowerarml/.test(n)) bones.leftForearm ||= obj;
+        if (/rightforearm|lowerarmr/.test(n)) bones.rightForearm ||= obj;
+      }
+      if (obj.morphTargetDictionary && obj.morphTargetInfluences) {
+        Object.entries(obj.morphTargetDictionary).forEach(([name, index]) => {
+          if (/mouthopen|jawopen|visemeaa|visemeoh|mouth_a/i.test(name)) {
+            morphTargets.push({ influences: obj.morphTargetInfluences, index });
+          }
+        });
+      }
+    });
+  }
+
+  function fitModel(root) {
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    root.scale.setScalar(2.45 / maxDim);
+    root.position.sub(center.multiplyScalar(root.scale.x));
+    root.position.y += 0.05;
+    camera.position.set(0, 1.15, 3.9);
+    camera.lookAt(0, 1.05, 0);
+  }
+
+  async function loadModel(file) {
+    if (!file || !/\.glb$/i.test(file.name)) {
+      say("Pilih berkas GLB dari ekspor model 3D Agnes.", true);
+      return;
+    }
+    if (file.size > 80 * 1024 * 1024) {
+      say("Ukuran model melebihi 80 MB. Ekspor ulang dengan ukuran lebih kecil.", true);
+      return;
+    }
+    say("Memuat model 3D di perangkat…");
+    setup();
+    const url = URL.createObjectURL(file);
+    try {
+      const gltf = await new GLTFLoader().loadAsync(url);
+      if (model) {
+        scene.remove(model);
+        mixer?.stopAllAction();
+      }
+      model = gltf.scene;
+      model.traverse(obj => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      scene.add(model);
+      fitModel(model);
+      findRig(model);
+      mixer = gltf.animations.length ? new THREE.AnimationMixer(model) : null;
+      actions = gltf.animations.map(clip => ({ name: clip.name, action: mixer.clipAction(clip) }));
+      placeholder.hidden = true;
+      buttons.forEach(button => button.disabled = false);
+      say("Model 3D berhasil dimuat. " + (actions.length ? actions.length + " animasi bawaan terdeteksi." : "Rig akan digerakkan dengan animasi dasar jika tulangnya dikenali."));
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = url;
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      say("Model gagal dibuka. Pastikan file GLB valid dan tidak rusak.", true);
+    }
+  }
+
+  function selectMotion(name) {
+    if (!model) {
+      say("Unggah model GLB Agnes terlebih dahulu.", true);
+      return;
+    }
+    activeMotion = name;
+    motionStart = clock ? clock.elapsedTime : 0;
+    if (mixer) {
+      mixer.stopAllAction();
+      const pattern = name === "idle" ? /idle|stand|breath/i :
+        name === "wave" ? /wave|greet|hello/i :
+        name === "walk" ? /walk|run/i :
+        name === "dance" ? /dance/i : /turn|spin/i;
+      const match = actions.find(item => pattern.test(item.name));
+      if (match) {
+        match.action.reset().fadeIn(0.2).play();
+        say("Memutar animasi bawaan: " + match.name);
+        return;
+      }
+    }
+    say("Perintah gerak: " + ({idle:"diam",wave:"melambaikan tangan",turn:"berputar",dance:"menari",walk:"berjalan"}[name] || name) + ". Jika model tidak memiliki rig yang dikenali, gerakan bisa terbatas.");
+  }
+
+  function animateRig(t) {
+    if (!model) return;
+    const elapsed = t - motionStart;
+    const wave = activeMotion === "wave";
+    const dance = activeMotion === "dance";
+    const walk = activeMotion === "walk";
+    const turn = activeMotion === "turn";
+    if (bones.head) {
+      bones.head.rotation.y = (turn ? Math.sin(elapsed * 2.2) * 0.55 : 0) + (speaking ? Math.sin(t * 7) * 0.035 : 0);
+      bones.head.rotation.x = speaking ? Math.sin(t * 9) * 0.025 : 0;
+    }
+    if (bones.spine) bones.spine.rotation.z = dance ? Math.sin(t * 5) * 0.08 : walk ? Math.sin(t * 7) * 0.04 : 0;
+    if (bones.leftArm) bones.leftArm.rotation.z = wave ? -1.15 + Math.sin(t * 7) * 0.38 : dance ? Math.sin(t * 5) * 0.7 : walk ? Math.sin(t * 7) * 0.35 : 0;
+    if (bones.rightArm) bones.rightArm.rotation.z = wave ? 0.15 : dance ? -Math.sin(t * 5) * 0.7 : walk ? -Math.sin(t * 7) * 0.35 : 0;
+    if (bones.leftForearm && wave) bones.leftForearm.rotation.x = Math.sin(t * 8) * 0.5;
+    if (bones.rightForearm && dance) bones.rightForearm.rotation.x = Math.sin(t * 5) * 0.5;
+    if (bones.hips) {
+      bones.hips.rotation.y = turn ? elapsed * 1.4 : 0;
+      bones.hips.position.y = walk || dance ? Math.abs(Math.sin(t * (walk ? 7 : 5))) * 0.035 : 0;
+    }
+    const mouth = speaking ? 0.18 + Math.abs(Math.sin(t * 10)) * 0.48 : 0;
+    morphTargets.forEach(target => { target.influences[target.index] = mouth; });
+  }
+
+  fileInput.addEventListener("change", () => loadModel(fileInput.files?.[0]));
+  buttons.forEach(button => button.addEventListener("click", () => selectMotion(button.dataset.avatarMotion)));
+  window.addEventListener("dewasaai:avatar-command", event => {
+    const text = String(event.detail?.text || "").toLowerCase();
+    const patterns = [
+      [/lambaikan|melambaikan|dadah|hai|halo/, "wave"],
+      [/berputar|putar badan|turn around/, "turn"],
+      [/menari|joget|dance/, "dance"],
+      [/berjalan|jalan ke depan|melangkah/, "walk"],
+      [/diam|berhenti bergerak|stop bergerak/, "idle"]
+    ];
+    const match = patterns.find(([regex]) => regex.test(text));
+    if (match) selectMotion(match[1]);
+  });
+  window.addEventListener("dewasaai:avatar-speaking", event => {
+    speaking = Boolean(event.detail?.speaking);
+  });
+  window.addEventListener("beforeunload", () => {
+    if (currentUrl) URL.revokeObjectURL(currentUrl);
+    renderer?.dispose();
+  });
+})();
