@@ -443,6 +443,7 @@
 
   function stopCall() {
     callActive = false;
+    window.dispatchEvent(new CustomEvent("dewasaai:avatar-call", { detail: { active: false } }));
     busy = false;
     if (recognition) {
       try { recognition.onend = null; recognition.stop(); } catch (_) {}
@@ -466,6 +467,7 @@
       return;
     }
     callActive = true;
+    window.dispatchEvent(new CustomEvent("dewasaai:avatar-call", { detail: { active: true } }));
     callButton.textContent = "■ Akhiri Panggilan";
     callButton.classList.add("is-active");
     if (!("SpeechRecognition" in window) && !("webkitSpeechRecognition" in window)) {
