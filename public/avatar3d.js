@@ -353,22 +353,44 @@ let THREE, GLTFLoader;
     morphTargets.forEach(target => { target.influences[target.index] = mouth; });
   }
 
+  let savedAvatarRecord = null;
+  let restorePromise = null;
   window.dewasaaiLoadAvatar3D = loadModel;
   window.dewasaaiAvatar3DReady = false;
-  fileInput.addEventListener("change", () => loadModel(fileInput.files?.[0]));
-
-  (async () => {
-    try {
-      const saved = await readAvatarFile();
-      if (!saved?.blob) return;
+  window.dewasaaiAvatar3DStored = false;
+  window.dewasaaiEnsureAvatar3D = async () => {
+    if (window.dewasaaiAvatar3DReady) return true;
+    if (restorePromise) return restorePromise;
+    restorePromise = (async () => {
+      const saved = savedAvatarRecord || await readAvatarFile();
+      if (!saved?.blob) return false;
       const restored = new File([saved.blob], saved.name || "Agnes.glb", {
         type: saved.type || "model/gltf-binary",
         lastModified: saved.savedAt || Date.now()
       });
-      say("Menemukan model Agnes tersimpan. Memuat otomatis…");
+      say("Menyiapkan Agnes 3D untuk panggilan…");
       await loadModel(restored);
+      return Boolean(window.dewasaaiAvatar3DReady);
+    })();
+    try {
+      return await restorePromise;
+    } finally {
+      restorePromise = null;
+    }
+  };
+  fileInput.addEventListener("change", () => loadModel(fileInput.files?.[0]));
+
+  // Check only the IndexedDB record at startup. Defer expensive GLB parsing and GPU setup
+  // until the user opens a 3D call, keeping the rest of the app responsive.
+  (async () => {
+    try {
+      savedAvatarRecord = await readAvatarFile();
+      if (!savedAvatarRecord?.blob) return;
+      window.dewasaaiAvatar3DStored = true;
+      say("Model Agnes tersimpan di perangkat. Akan dimuat saat panggilan dimulai.");
+      window.dispatchEvent(new CustomEvent("dewasaai:avatar-stored"));
     } catch (error) {
-      say("Model tersimpan belum dapat dipulihkan. Silakan pilih ulang file GLB.", true);
+      say("Model tersimpan belum dapat diperiksa. Anda dapat memilih ulang file GLB.", true);
     }
   })();
   buttons.forEach(button => button.addEventListener("click", () => selectMotion(button.dataset.avatarMotion)));
