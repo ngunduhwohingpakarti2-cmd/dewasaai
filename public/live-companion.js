@@ -126,10 +126,16 @@
       avatar.removeAttribute("src");
       avatar.hidden = true;
       nameNode.textContent = "Belum ada karakter";
-      callButton.disabled = true;
+      callButton.disabled = !window.dewasaaiAvatar3DReady;
       animateButton.disabled = true;
-      supportNote.textContent = "Simpan foto terlebih dahulu melalui bagian Karakter Saya di atas. Setelah itu muat ulang bagian ini.";
-      showStatus("Belum ada foto karakter tersimpan di browser ini.", "missing");
+      if (window.dewasaaiAvatar3DReady) {
+        nameNode.textContent = "Agnes";
+        supportNote.textContent = "Model 3D Agnes siap digunakan untuk panggilan suara. Mikrofon memerlukan izin browser.";
+        showStatus("Model 3D Agnes siap. Tekan Mulai Panggilan Suara.", "ready");
+      } else {
+        supportNote.textContent = "Muat model GLB Agnes di panel Mesin Avatar 3D. Tombol panggilan akan aktif setelah model selesai dimuat.";
+        showStatus("Belum ada model 3D atau foto karakter yang siap.", "missing");
+      }
     }
   }
 
@@ -513,6 +519,14 @@
     showStatus("Perintah diterima: " + match[1] + ". Foto menampilkan gerak visual sederhana; gerakan tubuh 3D penuh memerlukan model GLB.", "ready");
   });
 
+  window.addEventListener("dewasaai:avatar-ready", () => {
+    callButton.disabled = false;
+    if (!character || !character.base64) {
+      nameNode.textContent = "Agnes";
+      supportNote.textContent = "Model 3D Agnes siap digunakan untuk panggilan suara. Mikrofon memerlukan izin browser.";
+      showStatus("Model 3D Agnes siap. Tekan Mulai Panggilan Suara.", "ready");
+    }
+  });
   callButton.addEventListener("click", () => {
     if (callActive) stopCall();
     else void startCall();
