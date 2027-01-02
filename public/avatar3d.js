@@ -1,5 +1,4 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
-import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+let THREE, GLTFLoader;
 
 (() => {
   const fileInput = document.getElementById("avatar3dFile");
@@ -10,6 +9,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   if (!fileInput || !canvas || !stage || !status) return;
 
   let renderer, scene, camera, model, mixer, clock, currentUrl = "";
+  let setupPromise = null;
   let bones = {};
   let boneCount = 0;
   let boneNames = [];
@@ -124,40 +124,51 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   });
   fileInput.closest(".avatar3d-upload")?.insertAdjacentElement("afterend", exportButton);
 
-  function setup() {
+  async function setup() {
     if (renderer) return;
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = true;
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color("#111c2c");
-    camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
-    camera.position.set(0, 1.25, 4.2);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x43516a, 2.1));
-    const key = new THREE.DirectionalLight(0xffffff, 2.2);
-    key.position.set(2, 4, 3);
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0xb8c9ff, 1.1);
-    fill.position.set(-3, 2, -2);
-    scene.add(fill);
-    clock = new THREE.Clock();
-    const resize = () => {
-      const w = Math.max(1, stage.clientWidth);
-      const h = Math.max(260, stage.clientHeight);
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    };
-    new ResizeObserver(resize).observe(stage);
-    resize();
-    renderer.setAnimationLoop(() => {
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const t = clock.elapsedTime;
-      if (mixer) mixer.update(dt);
-      animateRig(t);
-      renderer.render(scene, camera);
-    });
+    if (setupPromise) return setupPromise;
+    setupPromise = (async () => {
+      const [threeModule, loaderModule] = await Promise.all([
+        import("https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"),
+        import("https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js")
+      ]);
+      THREE = threeModule;
+      GLTFLoader = loaderModule.GLTFLoader;
+      renderer = new THREE.WebGLRenderer({
+        canvas, antialias: false, alpha: true, powerPreference: "low-power"
+      });
+      const mobile = window.matchMedia("(max-width: 700px)").matches;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = false;
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color("#111c2c");
+      camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+      camera.position.set(0, 1.25, 4.2);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x43516a, 2.1));
+      const key = new THREE.DirectionalLight(0xffffff, 2.2);
+      key.position.set(2, 4, 3);
+      scene.add(key);
+      const fill = new THREE.DirectionalLight(0xb8c9ff, 1.1);
+      fill.position.set(-3, 2, -2);
+      scene.add(fill);
+      clock = new THREE.Clock();
+      const resize = () => {
+        const w = Math.max(1, stage.clientWidth);
+        const h = Math.max(260, stage.clientHeight);
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      };
+      new ResizeObserver(resize).observe(stage);
+      resize();
+    })();
+    try {
+      await setupPromise;
+    } catch (error) {
+      setupPromise = null;
+      throw error;
+    }
   }
 
   function findRig(root) {
@@ -217,22 +228,23 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       return;
     }
     say("Memuat model 3D di perangkat…");
-    setup();
     const url = URL.createObjectURL(file);
     try {
+      await setup();
       const gltf = await new GLTFLoader().loadAsync(url);
       if (model) {
         scene.remove(model);
         mixer?.stopAllAction();
       }
       model = gltf.scene;
-      model.traverse(obj => {
-        if (obj.isMesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
-      });
       scene.add(model);
+      renderer.setAnimationLoop(() => {
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.elapsedTime;
+        if (mixer) mixer.update(dt);
+        animateRig(t);
+        renderer.render(scene, camera);
+      });
       fitModel(model);
       findRig(model);
       mixer = gltf.animations.length ? new THREE.AnimationMixer(model) : null;
