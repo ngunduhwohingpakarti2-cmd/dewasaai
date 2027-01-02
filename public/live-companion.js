@@ -126,14 +126,18 @@
       avatar.removeAttribute("src");
       avatar.hidden = true;
       nameNode.textContent = "Belum ada karakter";
-      callButton.disabled = !window.dewasaaiAvatar3DReady;
+      callButton.disabled = !(window.dewasaaiAvatar3DReady || window.dewasaaiAvatar3DStored);
       animateButton.disabled = true;
       if (window.dewasaaiAvatar3DReady) {
         nameNode.textContent = "Agnes";
         supportNote.textContent = "Model 3D Agnes siap digunakan untuk panggilan suara. Mikrofon memerlukan izin browser.";
         showStatus("Model 3D Agnes siap. Tekan Mulai Panggilan Suara.", "ready");
+      } else if (window.dewasaaiAvatar3DStored) {
+        nameNode.textContent = "Agnes";
+        supportNote.textContent = "Model Agnes tersimpan di perangkat dan baru dimuat ketika panggilan dimulai.";
+        showStatus("Agnes tersimpan. Tekan Mulai Panggilan Suara untuk memuat model.", "ready");
       } else {
-        supportNote.textContent = "Muat model GLB Agnes di panel Mesin Avatar 3D. Tombol panggilan akan aktif setelah model selesai dimuat.";
+        supportNote.textContent = "Muat model GLB Agnes di panel Mesin Avatar 3D. Tombol panggilan akan aktif setelah model tersedia.";
         showStatus("Belum ada model 3D atau foto karakter yang siap.", "missing");
       }
     }
@@ -467,13 +471,25 @@
   }
 
   async function startCall() {
-    const has3DAvatar = Boolean(window.dewasaaiAvatar3DReady);
+    let has3DAvatar = Boolean(window.dewasaaiAvatar3DReady);
     if (!has3DAvatar && (!character || !character.base64)) {
       try { setCharacter(await readSavedCharacter()); }
       catch (_) { showStatus("Tidak dapat membaca foto karakter. Pastikan foto tersimpan di bagian Karakter Saya.", "error"); }
     }
+    if (!has3DAvatar && window.dewasaaiAvatar3DStored && typeof window.dewasaaiEnsureAvatar3D === "function") {
+      callButton.disabled = true;
+      callButton.textContent = "Memuat Agnes…";
+      showStatus("Memuat model Agnes 3D. Tunggu sebentar; aplikasi lain tetap bisa digunakan.", "thinking");
+      try {
+        has3DAvatar = await window.dewasaaiEnsureAvatar3D();
+      } catch (_) {
+        has3DAvatar = false;
+      }
+      callButton.disabled = false;
+      callButton.textContent = "▶ Mulai Panggilan Suara";
+    }
     if (!has3DAvatar && (!character || !character.base64)) {
-      showStatus("Unggah GLB Agnes di panel Mesin Avatar 3D terlebih dahulu, atau simpan foto karakter di Karakter Saya.", "missing");
+      showStatus("Model Agnes belum berhasil dimuat. Periksa ruang penyimpanan atau pilih ulang file GLB.", "missing");
       return;
     }
     callActive = true;
@@ -519,6 +535,14 @@
     showStatus("Perintah diterima: " + match[1] + ". Foto menampilkan gerak visual sederhana; gerakan tubuh 3D penuh memerlukan model GLB.", "ready");
   });
 
+  window.addEventListener("dewasaai:avatar-stored", () => {
+    if (!character || !character.base64) {
+      callButton.disabled = false;
+      nameNode.textContent = "Agnes";
+      supportNote.textContent = "Model Agnes tersimpan di perangkat dan baru dimuat ketika panggilan dimulai.";
+      showStatus("Agnes tersimpan. Tekan Mulai Panggilan Suara untuk memuat model.", "ready");
+    }
+  });
   window.addEventListener("dewasaai:avatar-ready", () => {
     callButton.disabled = false;
     if (!character || !character.base64) {
