@@ -130,8 +130,8 @@
       animateButton.disabled = true;
       if (window.dewasaaiAvatar3DReady) {
         nameNode.textContent = "Agnes";
-        supportNote.textContent = "Model 3D Agnes siap digunakan untuk panggilan suara. Mikrofon memerlukan izin browser.";
-        showStatus("Model 3D Agnes siap. Tekan Mulai Panggilan Suara.", "ready");
+        supportNote.textContent = "Model 3D Agnes siap untuk panggilan video. Kamera dan mikrofon memerlukan izin browser.";
+        showStatus("Model 3D Agnes siap. Tekan Mulai Panggilan Video 3D.", "ready");
       } else if (window.dewasaaiAvatar3DStored) {
         nameNode.textContent = "Agnes";
         supportNote.textContent = "Model Agnes tersimpan di perangkat dan baru dimuat ketika panggilan dimulai.";
@@ -273,7 +273,7 @@
         callActive = false;
         window.dispatchEvent(new CustomEvent("dewasaai:avatar-call", { detail: { active: false } }));
         window.dispatchEvent(new CustomEvent("dewasaai:avatar-speaking", { detail: { speaking: false } }));
-        callButton.textContent = "▶ Mulai Panggilan Suara";
+        callButton.textContent = "▶ Mulai Panggilan Video 3D";
         callButton.classList.remove("is-active");
         return;
       }
@@ -448,7 +448,7 @@
       cameraPreview.hidden = false;
       await cameraPreview.play().catch(() => {});
       cameraButton.textContent = "Sembunyikan Kamera Saya";
-      showStatus("Kamera lokal aktif. Video Anda tidak dikirim ke server.", callActive ? "listening" : "ready");
+      showStatus("Kamera Anda aktif pada layar panggilan. Pratinjau ini hanya tampil di perangkat Anda.", callActive ? "listening" : "ready");
     } catch (error) {
       showStatus(error.name === "NotAllowedError" ? "Izin kamera ditolak." : "Kamera tidak dapat dibuka: " + (error.message || "kesalahan perangkat."), "error");
     }
@@ -465,7 +465,7 @@
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     motionVideo.pause();
     stopCamera();
-    callButton.textContent = "▶ Mulai Panggilan Suara";
+    callButton.textContent = "▶ Mulai Panggilan Video 3D";
     callButton.classList.remove("is-active");
     showStatus("Panggilan diakhiri.", "ready");
   }
@@ -486,7 +486,7 @@
         has3DAvatar = false;
       }
       callButton.disabled = false;
-      callButton.textContent = "▶ Mulai Panggilan Suara";
+      callButton.textContent = "▶ Mulai Panggilan Video 3D";
     }
     if (!has3DAvatar && (!character || !character.base64)) {
       showStatus("Model Agnes belum berhasil dimuat. Periksa ruang penyimpanan atau pilih ulang file GLB.", "missing");
@@ -494,7 +494,13 @@
     }
     callActive = true;
     window.dispatchEvent(new CustomEvent("dewasaai:avatar-call", { detail: { active: true } }));
-    callButton.textContent = "■ Akhiri Panggilan";
+    callButton.textContent = "■ Akhiri Panggilan Video";
+    // Start the front camera as part of video-call mode. The preview remains local;
+    // it is not uploaded or streamed to the AI service.
+    if (!cameraStream) {
+      try { await toggleCamera(); }
+      catch (_) { showStatus("Kamera tidak tersedia atau izinnya ditolak. Agnes tetap dapat diajak bicara melalui suara.", "error"); }
+    }
     callButton.classList.add("is-active");
     if (!("SpeechRecognition" in window) && !("webkitSpeechRecognition" in window)) {
       showStatus("Mode suara otomatis tidak didukung browser ini. Gunakan kolom teks di bawah; jawaban tetap dapat dibacakan jika suara tersedia.", "ready");
@@ -507,7 +513,7 @@
     } catch (error) {
       callActive = false;
       window.dispatchEvent(new CustomEvent("dewasaai:avatar-call", { detail: { active: false } }));
-      callButton.textContent = "▶ Mulai Panggilan Suara";
+      callButton.textContent = "▶ Mulai Panggilan Video 3D";
       callButton.classList.remove("is-active");
       showStatus("Mikrofon belum bisa dimulai. Coba tekan tombol lagi.", "error");
     }
