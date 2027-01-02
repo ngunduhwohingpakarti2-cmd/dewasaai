@@ -20,6 +20,30 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   let speaking = false;
   let actions = [];
   const buttons = [...document.querySelectorAll("[data-avatar-motion]")];
+  const callScreen = document.querySelector(".companion-screen");
+  const portrait = document.querySelector("#companionAvatar");
+  const stageHome = stage.parentElement;
+  const stageHomeNext = stage.nextElementSibling;
+  let callViewActive = false;
+
+  function setCallView(active) {
+    if (!model || !callScreen || callViewActive === active) return;
+    callViewActive = active;
+    if (active) {
+      stage.classList.add("avatar3d-call-stage");
+      callScreen.appendChild(stage);
+      if (portrait) portrait.hidden = true;
+      placeholder.hidden = true;
+      say("Agnes 3D aktif di panggilan. Gerakan kepala dan rahang mengikuti suara.");
+    } else {
+      stage.classList.remove("avatar3d-call-stage");
+      if (stageHomeNext && stageHomeNext.parentElement === stageHome) stageHome.insertBefore(stage, stageHomeNext);
+      else stageHome.appendChild(stage);
+      if (portrait) portrait.hidden = false;
+      say("Tampilan panggilan 3D ditutup; model tetap tersimpan di perangkat.");
+    }
+  }
+  window.addEventListener("dewasaai:avatar-call", event => setCallView(Boolean(event.detail?.active)));
 
   const DB_NAME = "dewasaai-avatar-storage";
   const DB_STORE = "models";
@@ -151,6 +175,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
         if (/chest|upperchest/.test(n)) bones.chest ||= obj;
         if (/neck/.test(n)) bones.neck ||= obj;
         if (/head/.test(n)) bones.head ||= obj;
+        if (/jaw|mandible/.test(n)) bones.jaw ||= obj;
         if (/leftupperarm|leftarm|upperarml/.test(n)) bones.leftArm ||= obj;
         if (/rightupperarm|rightarm|upperarmr/.test(n)) bones.rightArm ||= obj;
         if (/leftforearm|lowerarml/.test(n)) bones.leftForearm ||= obj;
@@ -289,6 +314,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       y: turn ? Math.sin(elapsed * 2.2) * 0.55 : 0,
       x: nod ? Math.sin(elapsed * 7) * 0.18 : speaking ? Math.sin(t * 9) * 0.025 : 0
     });
+    applyBonePose(bones.jaw, { x: speaking ? 0.10 + Math.abs(Math.sin(t * 11)) * 0.16 : 0 });
     applyBonePose(bones.spine, {
       z: dance ? Math.sin(t * 5) * 0.08 : walk ? Math.sin(t * 7) * 0.04 : 0,
       x: bow ? Math.sin(Math.min(elapsed, 1.1) * Math.PI / 1.1) * 0.28 : 0
