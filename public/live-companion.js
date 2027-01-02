@@ -261,6 +261,8 @@
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         showStatus("Izin mikrofon belum diberikan. Izinkan mikrofon di browser lalu tekan Mulai Panggilan lagi.", "error");
         callActive = false;
+        window.dispatchEvent(new CustomEvent("dewasaai:avatar-call", { detail: { active: false } }));
+        window.dispatchEvent(new CustomEvent("dewasaai:avatar-speaking", { detail: { speaking: false } }));
         callButton.textContent = "▶ Mulai Panggilan Suara";
         callButton.classList.remove("is-active");
         return;
@@ -340,6 +342,7 @@
 
   function speak(text) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+      window.dispatchEvent(new CustomEvent("dewasaai:avatar-speaking", { detail: { speaking: false } }));
       showStatus("Jawaban tampil sebagai teks. Browser ini tidak menyediakan suara otomatis.", "ready");
       busy = false;
       restartListening();
@@ -538,6 +541,7 @@
     textInput.value = "";
     if (!callActive) {
       callActive = true;
+      window.dispatchEvent(new CustomEvent("dewasaai:avatar-call", { detail: { active: true } }));
       callButton.textContent = "■ Akhiri Panggilan";
       callButton.classList.add("is-active");
     }
