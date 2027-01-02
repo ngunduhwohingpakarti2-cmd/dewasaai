@@ -338,6 +338,21 @@
       const data = await response.json().catch(() => ({}));
       throw new Error(data.error || "Layanan percakapan tidak merespons.");
     }
+    const contentType = response.headers.get("content-type") || "";
+    // The server currently returns a JSON object, not an SSE stream.
+    // Handle both formats so a valid AI reply is never discarded by the client.
+    if (contentType.includes("application/json")) {
+      const data = await response.json().catch(() => ({}));
+      const rawReply = data.reply ?? data.choices?.[0]?.message?.content ?? data.message;
+      const reply = Array.isArray(rawReply)
+        ? rawReply.map(part => typeof part === "string" ? part : part?.text || "").join("")
+        : String(rawReply || "");
+      if (!reply.trim()) throw new Error(data.error || "AI belum memberikan jawaban.");
+      conversation.push({ role: "user", content: userText }, { role: "assistant", content: reply });
+      conversation = conversation.slice(-24);
+      await saveConversation();
+      return reply.trim();
+    }
     if (!response.body) throw new Error("Browser tidak mendukung aliran jawaban.");
 
     const state = { reply: "" };
