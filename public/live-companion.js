@@ -305,12 +305,29 @@
     } catch (_) {}
   }
 
+  function captureCameraFrame() {
+    if (!cameraStream || cameraPreview.hidden || !cameraPreview.videoWidth || !cameraPreview.videoHeight) return null;
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 640 / cameraPreview.videoWidth);
+    canvas.width = Math.round(cameraPreview.videoWidth * scale);
+    canvas.height = Math.round(cameraPreview.videoHeight * scale);
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) return null;
+    context.drawImage(cameraPreview, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.58);
+  }
+
   async function requestReply(userText) {
     const persona = "Kamu adalah teman ngobrol virtual yang hangat dan santun bernama " +
       (character && character.name ? character.name : "Karakter Saya") +
-      ". Kamu adalah karakter fiktif dewasa. Balas dalam bahasa Indonesia sehari-hari, natural, ringkas, empatik, dan ajukan satu pertanyaan lanjutan bila sesuai. Jangan mengaku sebagai manusia sungguhan atau menyatakan bisa melihat/mendengar di luar input yang diberikan.";
+      ". Kamu adalah karakter fiktif dewasa. Balas dalam bahasa Indonesia sehari-hari, natural, ringkas, empatik, dan ajukan satu pertanyaan lanjutan bila sesuai. Jika pesan menyertakan foto kamera, gunakan hanya hal yang benar-benar terlihat pada foto tersebut dan jelaskan bila tidak jelas.";
     const prior = conversation.slice(-4);
-    const outgoing = [{ role: "user", content: persona }, ...prior, { role: "user", content: userText }];
+    const frame = captureCameraFrame();
+    const userContent = frame ? [
+      { type: "text", text: userText + "\nFoto kamera saat ini (snapshot, bukan siaran video langsung). Tanggapi konteks visual ini bila relevan." },
+      { type: "image_url", image_url: { url: frame, detail: "low" } }
+    ] : userText;
+    const outgoing = [{ role: "user", content: persona }, ...prior, { role: "user", content: userContent }];
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
