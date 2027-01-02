@@ -25,8 +25,10 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   const stageHome = stage.parentElement;
   const stageHomeNext = stage.nextElementSibling;
   let callViewActive = false;
+  let callViewRequested = false;
 
   function setCallView(active) {
+    callViewRequested = active;
     if (!model || !callScreen || callViewActive === active) return;
     callViewActive = active;
     if (active) {
@@ -239,7 +241,10 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       buttons.forEach(button => button.disabled = false);
       const rigInfo = boneCount ? `${boneCount} tulang terdeteksi, ${Object.keys(bones).length} bagian tubuh dikenali.` : "Tidak ada tulang/rig pada file ini.";
       const animInfo = actions.length ? `${actions.length} animasi bawaan: ${actions.map(item => item.name).join(", ")}.` : "Tidak ada animasi bawaan.";
+      window.dewasaaiAvatar3DReady = true;
+      window.dispatchEvent(new CustomEvent("dewasaai:avatar-ready", { detail: { bones: boneCount, animations: actions.length, morphTargets: morphTargets.length } }));
       say(`Agnes dimuat. ${rigInfo} ${animInfo}` + (!boneCount && !actions.length ? " Model ini perlu di-rig agar bisa bergerak." : ""));
+      if (callViewRequested) setCallView(true);
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       currentUrl = url;
       if (fileInput.files?.[0] === file) {
@@ -337,6 +342,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   }
 
   window.dewasaaiLoadAvatar3D = loadModel;
+  window.dewasaaiAvatar3DReady = false;
   fileInput.addEventListener("change", () => loadModel(fileInput.files?.[0]));
 
   (async () => {
