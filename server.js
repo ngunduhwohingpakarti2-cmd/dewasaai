@@ -72,10 +72,22 @@ const server = http.createServer(async (req, res) => {
         return send(res, 503, { error: "API_KEY atau MODEL belum diatur." });
       }
 
-      const messages = body.messages.slice(-16).map(m => ({
-        role: m.role === "assistant" ? "assistant" : "user",
-        content: String(m.content || "").slice(0, 8000)
-      }));
+      const messages = body.messages.slice(-16).map(m => {
+        const content = typeof m.content === "string"
+          ? m.content.slice(0, 8000)
+          : Array.isArray(m.content)
+            ? m.content.slice(0, 4).map(part => {
+                if (part?.type === "text") return { type: "text", text: String(part.text || "").slice(0, 8000) };
+                if (part?.type === "image_url" && typeof part.image_url?.url === "string" &&
+                    /^data:image\/(jpeg|png|webp);base64,/i.test(part.image_url.url) &&
+                    part.image_url.url.length <= 1_500_000) {
+                  return { type: "image_url", image_url: { url: part.image_url.url, detail: "low" } };
+                }
+                return null;
+              }).filter(Boolean)
+            : "";
+        return { role: m.role === "assistant" ? "assistant" : "user", content };
+      });
 
       const response = await fetch(`${API_BASE_URL}/chat/completions`, {
         method: "POST",
