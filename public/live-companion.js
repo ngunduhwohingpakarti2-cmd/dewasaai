@@ -458,12 +458,13 @@
   }
 
   async function startCall() {
-    if (!character || !character.base64) {
+    const has3DAvatar = Boolean(window.dewasaaiAvatar3DReady);
+    if (!has3DAvatar && (!character || !character.base64)) {
       try { setCharacter(await readSavedCharacter()); }
       catch (_) { showStatus("Tidak dapat membaca foto karakter. Pastikan foto tersimpan di bagian Karakter Saya.", "error"); }
     }
-    if (!character || !character.base64) {
-      showStatus("Simpan foto karakter terlebih dahulu di bagian Karakter Saya.", "missing");
+    if (!has3DAvatar && (!character || !character.base64)) {
+      showStatus("Unggah GLB Agnes di panel Mesin Avatar 3D terlebih dahulu, atau simpan foto karakter di Karakter Saya.", "missing");
       return;
     }
     callActive = true;
@@ -480,6 +481,7 @@
       showStatus("Mengaktifkan mikrofon… izinkan akses jika diminta.", "listening");
     } catch (error) {
       callActive = false;
+      window.dispatchEvent(new CustomEvent("dewasaai:avatar-call", { detail: { active: false } }));
       callButton.textContent = "▶ Mulai Panggilan Suara";
       callButton.classList.remove("is-active");
       showStatus("Mikrofon belum bisa dimulai. Coba tekan tombol lagi.", "error");
